@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>GlutenSafe UK — coeliac-safe places to eat out</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
+<style>
+  :root{
+    --ink:#10222b; --muted:#5a6b74; --line:#e3ebee; --bg:#f7fafb; --card:#fff;
+    --teal:#0c7c74; --teal-dark:#075b55;
+    --gold:#0a5f30; --gold-bg:#e3f3ea; --gold-line:#bfe0cc; --cta:#c79212;
+    --green:#1a7f37; --green-bg:#e9f7ee; --green-line:#c4e8d0;
+    --blue:#1f6feb; --blue-bg:#eaf2fe; --blue-line:#cfe0fb;
+    --amber:#8a5a00; --amber-bg:#fff6e5; --amber-line:#f3dca0;
+    --grey:#6b7680; --grey-bg:#f0f2f4; --grey-line:#e2e4e7;
+    --unread:#5b3a9e; --unread-bg:#f5f1fc; --unread-line:#e0d5f4;
+    --unassessed:#6b7280; --unassessed-bg:#f6f7f9; --unassessed-line:#e6e8ec;
+    --red:#c62828;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:1200}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;letter-spacing:-.3px;white-space:nowrap}
+  .logo .shield{width:30px;height:30px;border-radius:8px;background:var(--teal);display:flex;align-items:center;justify-content:center;flex:none}
+  .logo .shield svg{width:18px;height:18px}
+  .logo .uk{color:var(--teal)}
+  .tag{color:var(--muted);font-size:12px;line-height:1.3}
+  .hspace{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .claim{font-size:12.5px;font-weight:600;color:var(--teal);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:6px 11px;white-space:nowrap}
+  .signin{font:inherit;font-size:12.5px;font-weight:700;color:#fff;background:var(--teal);border:0;border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+  .site-footer{display:none}
+  .whoami{position:relative;display:inline-flex;align-items:center}
+  .whoami-trigger{font:inherit;font-size:12.5px;font-weight:700;color:var(--teal);background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+  .whoami-trigger .caret{font-size:10px;color:var(--muted);transition:transform .15s}
+  .whoami.open .whoami-trigger .caret{transform:rotate(180deg)}
+  .whoami-menu{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(16,34,43,.16);padding:6px;min-width:210px;z-index:1400}
+  .whoami-menu[hidden]{display:none}
+  .whoami-menu .wm-email{font-size:11px;color:var(--muted);padding:7px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;word-break:break-all;white-space:normal;line-height:1.4}
+  .whoami-menu .wm-email b{display:block;color:var(--ink);font-size:12.5px;font-weight:700;margin-top:2px}
+  .whoami-menu .wm-item{display:block;font-size:13px;color:var(--ink);text-decoration:none;padding:9px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .whoami-menu .wm-item:hover{background:var(--bg)}
+  .whoami-menu .wm-signout{color:var(--red)}
+  /* Notify-me panel: shown when a search lands on an area we don't fully cover yet. */
+  .notify{border:1.5px solid var(--teal);background:#f2fbfb;border-radius:14px;padding:16px;margin:12px 0}
+  .notify h3{margin:0 0 5px;font-size:15px;color:#0f2f33}
+  .notify p{margin:0 0 11px;font-size:12.5px;color:var(--muted);line-height:1.5}
+  .notify form{display:flex;gap:8px;flex-wrap:wrap}
+  .notify input[type=email]{flex:1;min-width:180px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:14px}
+  .notify button{font:inherit;font-weight:700;color:#fff;background:var(--teal);border:0;border-radius:10px;padding:10px 16px;cursor:pointer;white-space:nowrap}
+  .notify button:disabled{opacity:.55;cursor:default}
+  .notify .consent{flex-basis:100%;font-size:11.5px;color:var(--muted);display:flex;align-items:flex-start;gap:6px;margin-top:2px}
+  .notify .ok{font-size:13px;color:var(--green);font-weight:700}
+  .notify .tally{font-size:13px;color:#0f2f33;background:#e6f6f6;border-radius:9px;padding:8px 11px;margin:0 0 10px}
+  .ajwrap{display:flex;flex-wrap:wrap;gap:7px}
+  .areajump{font:inherit;font-size:12.5px;font-weight:600;color:var(--teal)!important;background:#fff!important;border:1.5px solid var(--teal);border-radius:999px;padding:6px 12px;cursor:pointer}
+  .areajump span{color:var(--muted);font-weight:600;font-size:11px}
+  .areajump:hover{background:#eafafa!important}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  /* Free-access gate: a soft sign-in prompt after the first few results. */
+  .gate{border:1.5px dashed var(--teal);background:#f7fbfc;border-radius:14px;padding:18px;margin:14px 0;text-align:center}
+  .gate h3{margin:0 0 6px;font-size:15px;color:#0f2f33}
+  .gate p{margin:0 0 12px;font-size:12.5px;color:var(--muted)}
+  .gate button{font:inherit;font-weight:700;color:#fff;background:var(--teal);border:0;border-radius:10px;padding:10px 18px;cursor:pointer}
+  /* Slim gate banner shown to logged-out visitors above the name-only result list. */
+  .gate--slim{padding:12px 16px;margin:10px 0 12px;text-align:left;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .gate--slim p{margin:0;flex:1 1 220px;text-align:left}
+  .gate--slim button{white-space:nowrap;padding:9px 16px}
+  .gate--counts{padding:26px 18px;text-align:center}
+  .gate--counts .gc-total{font-size:15px;color:var(--muted);font-weight:600}
+  .gate--counts .gc-n{font-size:42px;font-weight:800;color:var(--teal);display:block;line-height:1.05}
+  .gate--counts .gc-safe{margin-top:12px;font-size:18px;color:#0f2f33}
+  .gate--counts .gc-safe b{color:var(--teal)}
+  .gate--counts .gc-break{margin-top:4px;font-size:12.5px;color:var(--muted)}
+  .gate--counts p{margin:16px auto 14px;max-width:420px}
+  /* Locked venue card: name + location + hygiene shown, GF assessment blurred behind a sign-in row. */
+  .vcard--locked{border-left-color:var(--line);opacity:.98}
+  .vcard--locked .cuisine{color:var(--muted)}
+  .lc-dist{color:var(--muted)}
+  .lockrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;padding:8px 10px;background:#f4f6f7;border:1px dashed #cfd8dc;border-radius:9px}
+  .lockrating{font-size:12px;font-weight:600;color:#5b6b70;letter-spacing:.01em;filter:blur(.2px)}
+  .lockbtn{font:inherit;font-size:11.5px;font-weight:700;color:#fff;background:var(--teal);border:0;border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+  .lockbtn:hover{filter:brightness(1.06)}
+  /* Locked map-popup footer. */
+  .pop-lock{margin-top:6px;font-size:11px;font-weight:600;color:#5b6b70}
+  /* Sign-in modal */
+  .modal{position:fixed;inset:0;background:rgba(16,34,43,.45);display:none;align-items:center;justify-content:center;z-index:3000;padding:16px}
+  .modal.on{display:flex}
+  .modal .box{background:#fff;border-radius:16px;padding:24px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(16,34,43,.3)}
+  .modal h2{margin:0 0 6px;font-size:19px}
+  .modal p{margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.5}
+  .modal input[type=email]{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;font-size:15px;margin-bottom:10px;box-sizing:border-box}
+  .modal .go{width:100%;font:inherit;font-weight:700;color:#fff;background:var(--teal);border:0;border-radius:10px;padding:12px;cursor:pointer;font-size:15px}
+  .modal .go:disabled{opacity:.55}
+  .modal .consent{font-size:11.5px;color:var(--muted);display:flex;align-items:flex-start;gap:7px;margin:12px 0 4px;text-align:left}
+  .modal .x{float:right;font-size:20px;color:var(--muted);cursor:pointer;line-height:1;border:0;background:none}
+  .modal .err{color:#c0392b;font-size:12px;margin:6px 0 0}
+  /* List ⇄ Split ⇄ Map segmented toggle (Luke 23-Aug). Split is desktop-only. */
+  .views{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  .views button{border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--muted);padding:7px 12px;cursor:pointer}
+  .views button.on{background:var(--teal);color:#fff}
+  .banner{background:#fff;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);padding:7px 16px;line-height:1.45}
+  .banner b{color:var(--ink)}
+  .banner details{display:inline}
+  .banner summary{display:inline;cursor:pointer;color:var(--teal);font-weight:700}
+  .banner .how{margin-top:6px}
+  /* ===== v4 full-width bands (ported 15-Sep from glutensafe-desktop-v4.html) ===== */
+  :root{--teal-light:#e6f4f2}
+  header .tag{border-left:1px solid var(--line);padding-left:14px}
+  /* HERO BAND — full width, teal gradient, holds search + tier chips */
+  .hero-band{background:linear-gradient(145deg,#0c7c74 0%,#065650 100%);padding:28px 32px 24px;position:relative;overflow:hidden}
+  .hero-band::after{content:'';position:absolute;top:-90px;right:-70px;width:320px;height:320px;background:rgba(255,255,255,.035);border-radius:50%;pointer-events:none}
+  .hero-band .hero-inner{max-width:900px;position:relative;z-index:1;margin:0}
+  .hero-band .hero-eyebrow{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.62);margin-bottom:8px}
+  .hero-band h1{margin:0 0 12px;font-size:29px;font-weight:800;color:#fff;line-height:1.18;letter-spacing:-.4px}
+  .hero-band h1 em{font-style:normal;opacity:.92}
+  .hero-band .hero-proof{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 15px;font-size:12.5px;color:rgba(255,255,255,.9);margin:0 0 18px;line-height:1.35}
+  .search-bar{display:flex;gap:8px;margin-bottom:12px;max-width:760px;flex-wrap:wrap}
+  .sb-find,.sb-filter{display:flex;gap:8px;align-items:stretch}
+  .sb-find{flex:1 1 340px}
+  .sb-filter{flex:1 1 300px}
+  .search-bar .search-field{flex:1 1 auto;min-width:0;padding:12px 16px;border-radius:10px;border:none;font-size:15px;color:var(--ink);background:#fff;outline:none;margin:0;box-shadow:none}
+  .search-bar .search-field-sm{flex:1 1 auto;min-width:0;padding:12px 34px 12px 14px;border-radius:10px;border:none;font-size:14px;color:var(--ink);background:#fff;outline:none;margin:0;box-shadow:none}
+  .btn-search{flex:0 0 auto;padding:12px 24px;background:var(--cta);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .sb-find #nearBtn{flex:0 0 auto;padding:0 15px;border-radius:10px}
+  .hero-band .hnear{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .hero-band .hnear .rlbl{color:rgba(255,255,255,.8)}
+  .hero-band #nearBtn{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.28)}
+  .tier-chips{display:flex;gap:8px;flex-wrap:wrap}
+  .hero-band .chip{padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,.22);color:rgba(255,255,255,.74);background:rgba(255,255,255,.08);display:inline-flex;align-items:center}
+  .hero-band .chip.on{background:rgba(255,255,255,.92);color:var(--teal-dark);border-color:transparent}
+  .hero-band .chip .sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+  /* tier-chip hover tooltip (replaces the How-we-grade band) */
+  .tier-chips .chip[data-tip]{position:relative}
+  .tier-chips .chip[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 9px);top:auto;transform:translateX(-50%);background:#0b3d39;color:#fff;padding:7px 11px;border-radius:8px;font-size:11.5px;font-weight:500;line-height:1.35;white-space:nowrap;z-index:60;box-shadow:0 6px 18px rgba(0,0,0,.28);pointer-events:none}
+  .tier-chips .chip[data-tip]:hover::before{content:'';position:absolute;left:50%;bottom:calc(100% + 3px);top:auto;transform:translateX(-50%);border:6px solid transparent;border-top-color:#0b3d39;z-index:60;pointer-events:none}
+  @media(max-width:600px){.tier-chips .chip[data-tip]:hover::after{white-space:normal;width:200px}}
+  /* EXPLAINER BAND — full width legend */
+  .explainer-band{background:var(--card);border-bottom:1px solid var(--line);padding:12px 32px}
+  .explainer-band.hidden{display:none}
+  .explainer-inner{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .explainer-label{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;flex-shrink:0}
+  .explainer-tiers{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+  .explainer-tier{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:9px;font-size:12px}
+  .explainer-tier .explainer-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .explainer-tier .explainer-name{font-weight:700}
+  .explainer-tier .explainer-desc{color:var(--muted)}
+  .explainer-note{font-size:11px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+  .explainer-close{font-size:11px;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0;padding:4px 9px;border:1px solid var(--line);border-radius:6px}
+  /* HONESTY BANNER — full width, count + sort */
+  .honesty-banner{background:var(--bg);border-bottom:1px solid var(--line);padding:8px 32px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .honesty-text{font-size:12px;color:var(--muted);line-height:1.4}
+  .honesty-text b{color:var(--ink)}
+  .honesty-text .howlink{color:var(--teal);font-weight:700;text-decoration:none}
+  .sort-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap}
+  .sort-row .sortsel{margin:0;padding:5px 26px 5px 10px;border:1px solid var(--line);border-radius:6px;font-size:12px;width:auto;background-color:#fff}
+  .hint-widen a{color:var(--brand,#1f6feb);text-decoration:underline;text-underline-offset:2px}
+  .hint-widen a:hover{opacity:.8}
+  /* split sits below the bands; layout() sizes it so the map fills the viewport */
+  body.v-split .wrap,body.v-map .wrap{height:auto}
+  @media(max-width:767px){
+    .hero-band{padding:14px 14px 12px}
+    .hero-band .hero-eyebrow{display:none}
+    .hero-band h1{font-size:21px;margin:0 0 8px}
+    .hero-band .hero-proof{font-size:11px;padding:4px 11px;margin-bottom:12px}
+    .explainer-band,.honesty-banner{padding-left:16px;padding-right:16px}
+    /* row1 = location + Near me, row2 = cuisine + Search */
+    .search-bar{gap:8px;margin-bottom:10px}
+    .search-bar .sb-find,.search-bar .sb-filter{flex:1 1 100%;gap:8px}
+    .search-bar .search-field{padding:11px 14px;font-size:14px}
+    .search-bar .search-field-sm{flex:1 1 auto;min-width:0;padding:11px 30px 11px 12px;font-size:13px}
+    .sb-find #nearBtn{padding:0 12px;font-size:12px}
+    .btn-search{flex:0 0 auto;padding:11px 20px;font-size:14px}
+    .hero-band .hnear{margin-bottom:10px}
+    /* tier filters: single horizontal-scroll strip instead of 3 wrapped rows */
+    .tier-chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:6px;padding-bottom:4px;scrollbar-width:none}
+    .tier-chips::-webkit-scrollbar{display:none}
+    .hero-band .chip{flex:none;padding:5px 11px;font-size:11.5px}
+  }
+  .wrap{display:flex;height:calc(100vh - 88px)}
+  #list{width:430px;min-width:430px;overflow-y:auto;border-right:1px solid var(--line);background:var(--bg)}
+  #map{flex:1}
+  /* view modes: v-split (desktop default) side-by-side; v-list list only, centred; v-map map only */
+  body.v-list #map{display:none}
+  body.v-list #list{width:100%;min-width:0;border-right:0}
+  body.v-list #list .inner{max-width:680px;margin:0 auto}
+  body.v-map #list{display:none}
+  .hero{margin:12px 12px 0;padding:22px 20px 20px;border-radius:14px;background:linear-gradient(145deg,#0c7c74 0%,#065650 100%);color:#fff;position:relative;overflow:hidden}
+  .hero::after{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;background:rgba(255,255,255,.05);border-radius:50%;pointer-events:none}
+  .hero-eyebrow{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;opacity:.72;margin-bottom:9px}
+  .hero h1{margin:0;font-size:23px;font-weight:800;letter-spacing:-.4px;line-height:1.22;color:#fff}
+  .hero h1 em{font-style:normal;opacity:.9}
+  .hero-proof{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 13px;font-size:12px;margin-top:13px;line-height:1.35}
+  /* Trust-tier explainer — collapsible "how we grade" panel below the sticky filter bar */
+  .explainer{margin:12px 12px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .explainer>summary{font-size:14px;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px}
+  .explainer>summary::-webkit-details-marker{display:none}
+  .explainer>summary::before{content:'▸';color:var(--teal);font-size:12px;transition:transform .15s}
+  .explainer[open]>summary::before{transform:rotate(90deg)}
+  .explainer-sub{font-size:12.5px;color:var(--muted);margin:8px 0 14px;line-height:1.5}
+  .tier-list{display:flex;flex-direction:column;gap:6px}
+  .tier-row{display:flex;align-items:center;gap:11px;padding:8px 12px;border-radius:10px}
+  .tier-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .tier-label{font-size:12.5px;font-weight:700;min-width:132px}
+  .tier-desc{font-size:12.5px;color:var(--muted)}
+  .tier-foot{font-size:11.5px;color:var(--muted);margin-top:13px;padding-top:11px;border-top:1px solid var(--line);line-height:1.5}
+  .tier-foot a{color:var(--teal);text-decoration:none;font-weight:700}
+  .filters{padding:12px 16px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+  .filters .row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+  .search{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;margin-bottom:8px;background:#fff;box-shadow:0 2px 8px rgba(16,34,43,.04)}
+  .search:focus{outline:none;border-color:var(--teal)}
+  select.cuisine{background:#fff;-webkit-appearance:none;appearance:none;cursor:pointer;background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6"><path d="M0 0l5 6 5-6z" fill="%235f6368"/></svg>');background-repeat:no-repeat;background-position:right 12px center}
+  /* Cuisine multi-select — custom checkbox dropdown (native multi-select is unusable on mobile). */
+  .cuisine-ms{position:relative;display:inline-block}
+  .cuisine-ms-btn{width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;font:inherit;color:var(--ink);cursor:pointer;padding-right:30px;background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6"><path d="M0 0l5 6 5-6z" fill="%235f6368"/></svg>');background-repeat:no-repeat;background-position:right 12px center}
+  .cuisine-ms-panel{position:absolute;top:calc(100% + 4px);left:0;right:0;min-width:220px;max-height:280px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(16,34,43,.16);z-index:1200;padding:5px}
+  .cuisine-ms-row{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:8px;cursor:pointer;font-size:13.5px;color:var(--ink);user-select:none}
+  .cuisine-ms-row:hover{background:#f2fbfb}
+  .cuisine-ms-row input{width:16px;height:16px;accent-color:var(--teal);margin:0;flex:none}
+  .cuisine-ms-row .cnt{margin-left:auto;color:var(--muted);font-size:12px}
+  .cuisine-ms-clear{display:block;width:100%;text-align:left;padding:8px 11px;border:0;border-top:1px solid var(--line);margin-top:4px;background:none;font:inherit;font-size:12.5px;color:var(--teal);font-weight:600;cursor:pointer}
+  .hyg{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;vertical-align:middle;margin-left:5px;color:#fff}
+  .hyg.h5{background:#1a7f37}.hyg.h4{background:#3a8f52}.hyg.h3{background:#c9a227}.hyg.h2,.hyg.h1,.hyg.h0{background:#c62828}
+  .hyg.hx{background:#9aa0a6}
+  .card.sel{box-shadow:inset 3px 0 0 var(--teal),0 1px 6px rgba(16,34,43,.06);background:#f2f9f8}
+  .accred{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:6px;vertical-align:middle;margin-left:5px;color:#0a5f30;background:var(--gold-bg);border:1px solid var(--gold-line)}
+  .meta{color:var(--muted);font-size:11.5px;margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .meta .dist{color:var(--teal-dark);font-weight:700}
+  .ftitle{width:100%;font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin:2px 0 -2px}
+  .radius{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .radius .rlbl{font-size:12px;font-weight:600;color:var(--muted)}
+  .rchip{font-size:12px;font-weight:600;padding:5px 9px;border:1.5px solid var(--line);border-radius:16px;background:#fff;color:var(--muted);cursor:pointer;user-select:none}
+  .rchip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .rnum{width:52px;font:inherit;font-size:12px;padding:4px 7px;border:1.5px solid var(--line);border-radius:16px;text-align:center}
+  .chip{font-size:12.5px;font-weight:600;padding:6px 11px;border:1.5px solid var(--line);border-radius:20px;background:#fff;color:var(--muted);cursor:pointer;user-select:none}
+  .chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .chip .sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  /* Guarded "full register" chip — styled as a warning so it reads as deliberate, not a browse default. */
+  .chip-warn{margin-left:8px;color:#9a6a00;background:#fff8e8;border:1.5px dashed #e5a100;font-weight:700}
+  .chip-warn.on{background:#e5a100;color:#fff;border-style:solid;border-color:#c98f00}
+  .count{font-size:12px;color:var(--muted);padding:10px 16px 0}
+  .count b{color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:10px 12px;padding:14px 15px;cursor:pointer;box-shadow:0 1px 6px rgba(16,34,43,.04)}
+  .card:hover{border-color:#cfdde2}
+  /* Ambiguous-place picker ("which Westfield did you mean?") */
+  .places{padding:6px 12px}
+  .placeopt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:8px 0;padding:13px 15px;cursor:pointer;font:inherit;box-shadow:0 1px 6px rgba(16,34,43,.04)}
+  .placeopt:hover{border-color:var(--teal);background:#f2fbfb}
+  .placeopt .pl{font-weight:600;font-size:15px;letter-spacing:-.2px}
+  .placeopt .pc{color:#5b7078;font-size:13px;white-space:nowrap}
+  .card h3{margin:0 0 3px;font-size:15.5px;letter-spacing:-.2px}
+  /* Plain-English tier badge — Direction A tinted pill, not a solid block */
+  .badge{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;padding:3px 9px;border-radius:999px;vertical-align:middle}
+  .badge.t-gold{color:var(--gold);background:var(--gold-bg)}
+  .badge.t-green{color:var(--green);background:var(--green-bg)}
+  .badge.t-blue{color:var(--blue);background:var(--blue-bg)}
+  .badge.t-amber{color:var(--amber);background:var(--amber-bg)}
+  .badge.t-grey{color:var(--grey);background:var(--grey-bg)}
+  .badge.t-unread{color:var(--unread);background:var(--unread-bg)}
+  .badge.t-unassessed{color:var(--unassessed);background:var(--unassessed-bg)}
+  .bbadge{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;vertical-align:middle;background:#eef3ee;color:#1a7f37;border:1px solid #cfe0cf}
+  .bbadge.b-extensive{background:#e6f4ea;color:#1a7f37;border-color:#b8ddc2}
+  .bbadge.b-several{background:#eef3ee;color:#2b7a3f}
+  .bbadge.b-limited{background:#f4f2ec;color:#7a6a2b;border-color:#e2dcc9}
+  .cuisine{color:var(--muted);font-size:12.5px;margin:2px 0 7px}
+  .cuisine .price{color:var(--green);font-weight:700;margin-left:7px}
+  /* Evidence box — the differentiator, styled Direction-A style: left accent bar + tint */
+  .signals{margin-top:9px;font-size:12px;border-left:3px solid var(--green);background:var(--green-bg);border-radius:0 10px 10px 0;padding:8px 11px;color:#20452d}
+  .signals.gold{border-left-color:var(--gold);background:var(--gold-bg);color:#0a5f30}
+  .signals.blue{border-left-color:var(--blue);background:var(--blue-bg);color:#1c4d8f}
+  .signals.amber{border-left-color:#e5a100;background:var(--amber-bg);color:var(--amber)}
+  .signals.grey{border-left-color:#9aa0a6;background:var(--grey-bg);color:#4c545c}
+  .signals.unread{border-left-color:#8a63d2;background:var(--unread-bg);color:var(--unread)}
+  .signals.unassessed{border-left-color:#c0c4cc;background:var(--unassessed-bg);color:var(--unassessed)}
+  .signals .hd{display:block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;opacity:.85}
+  .signals .ev{display:block;margin-top:4px;font-style:italic;opacity:.85}
+  .signals .evsrc{display:block;margin-top:4px;font-size:11px;color:#5a6a8a}
+  .signals .stale{margin-top:5px;font-size:11px;font-weight:700;color:#8a5a00}
+  .signals .natnote{margin-top:5px;font-size:11px;font-weight:600;color:#5a6a8a}
+  .verify{margin-top:5px;font-size:11px;opacity:.75}
+  .card.stale{opacity:.62}
+  .card.stale .badge{filter:grayscale(.35)}
+  .links{margin-top:9px;display:flex;gap:7px;flex-wrap:wrap}
+  .links a{font-size:12px;font-weight:600;text-decoration:none;color:var(--teal-dark);border:1px solid var(--line);background:#fff;padding:4px 10px;border-radius:8px}
+  .links a.book{color:#fff;background:var(--teal);border-color:var(--teal)}
+  /* Save-to-My-places heart + "challenge this rating" (9-Sep UX pass) */
+  .cardhead{display:flex;align-items:flex-start;gap:8px}
+  .cardhead h3{flex:1;margin:0 0 3px}
+  .heart{flex:none;border:0;background:none;cursor:pointer;font-size:20px;line-height:1;color:#c9ccd1;padding:1px 2px 0;-webkit-tap-highlight-color:transparent}
+  .heart.on{color:#e0245e}
+  .challenge{font:inherit;font-size:11.5px;color:var(--muted);text-decoration:underline;cursor:pointer;background:none;border:0;padding:0;margin-top:9px;display:inline-block}
+  .challenge:hover{color:var(--teal-dark)}
+  /* Sort control sits in the filter stack, styled like the cuisine select */
+  select.sortsel{margin-bottom:8px}
+  /* Shared modal bits for the report + set-password dialogs */
+  .modal .msel,.modal .mta{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:14px;box-sizing:border-box}
+  .modal .mta{min-height:74px;resize:vertical}
+  .modal input[type=password]{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;font-size:15px;margin-bottom:10px;box-sizing:border-box}
+  .modal .or{font-size:12px;color:var(--muted);text-align:center;margin:10px 0}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:13px;font-weight:600;z-index:4000;box-shadow:0 4px 16px rgba(0,0,0,.3);opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.on{opacity:1}
+  .leaflet-popup-content{margin:11px 13px;font-family:inherit}
+  .pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .pin span{transform:rotate(45deg);display:block;text-align:center;line-height:22px;color:#fff;font-weight:800;font-size:11px}
+  .pop h4{margin:0 0 4px;font-size:15px}
+  .pop .cx{color:var(--muted);font-size:12px;margin-bottom:5px}
+  .legend{margin:8px 0 0;padding:0;list-style:none}
+  .legend li{display:flex;gap:8px;align-items:flex-start;margin-top:5px}
+  .legend .sw2{width:10px;height:10px;border-radius:50%;flex:none;margin-top:3px}
+  /* Floating list/map switch for phones (header toggle is cramped there) */
+  #fab{display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:1300;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:12px 20px;font-size:14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer}
+  @media(max-width:899px){
+    .views{display:none}
+    .tag{display:none}
+    .claim{display:none}
+    .whoami-trigger{font-size:12px;padding:6px 10px}
+    .site-footer{display:block;text-align:center;padding:18px 16px 92px;border-top:1px solid var(--line);background:var(--bg)}
+    .site-footer .footer-claim{font-size:13px;font-weight:700;color:var(--teal);text-decoration:none;display:inline-block;border:1px solid var(--line);border-radius:8px;padding:9px 16px;background:#fff}
+    #fab{display:block}
+    .wrap{height:auto}
+    body.v-split #map{display:none}
+    body.v-split #list,#list{width:100%;min-width:0;border-right:0}
+    body.v-map .wrap{height:calc(100vh - 88px)}
+    body.v-map #map{display:block}
+    .hero h1{font-size:20px}
+  }
+  /* ===== v2 tier-stripe redesign (ported 14-Sep, Designer spec glutensafe-v2-desktop-challenge-claim) ===== */
+  :root{
+    --tier-gold:#0a5f30;--tier-gold-bg:#e3f3ea;--tier-gold-line:#b3d9c1;
+    --tier-green:#1a7f37;--tier-green-bg:#e9f7ee;--tier-green-line:#a8d5b5;
+    --tier-blue:#3578a8;--tier-blue-bg:#eef5fb;--tier-blue-line:#b8d4e8;
+    --tier-amber:#8a5a00;--tier-amber-bg:#fff6e5;--tier-amber-line:#e8c98a;
+    --tier-grey:#6b7680;--tier-grey-bg:#f0f2f4;--tier-grey-line:#d0d8dc;
+    --r-sm:6px;--r-md:10px;--r-lg:12px;--r-pill:999px;--stripe-w:4px;
+  }
+  /* card shell keeps .card behaviour (map linkage, sel, stale) and adopts the v2 stripe + radius */
+  .card.vcard{border-radius:var(--r-lg);border-left:var(--stripe-w) solid var(--vc-stripe,var(--line));padding:13px 14px;overflow:hidden}
+  /* Venue's own share photo (og:image, 21-Nov). Bleeds to the card edges above the content; a broken
+     or blocked image removes itself (onerror) so the card falls back to clean text, never a grey box. */
+  .vcard__photo{display:block;width:calc(100% + 28px);height:118px;object-fit:cover;margin:-13px -14px 11px;background:var(--bg)}
+  .vcard--gold{--vc-stripe:var(--tier-gold)}
+  .vcard--green{--vc-stripe:var(--tier-green)}
+  .vcard--blue{--vc-stripe:var(--tier-blue)}
+  .vcard--amber{--vc-stripe:var(--tier-amber)}
+  .vcard--grey,.vcard--unread,.vcard--unassessed{--vc-stripe:var(--tier-grey)}
+  .vcard__top{display:flex;align-items:flex-start;gap:10px;margin-bottom:5px}
+  .vcard__top .tbwrap{flex:none}
+  .vcard__name{font-size:15.5px;font-weight:700;letter-spacing:-.2px;color:var(--ink);flex:1;line-height:1.2}
+  .tier-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:var(--r-pill);border:1px solid;white-space:nowrap}
+  .tb--gold{background:var(--tier-gold-bg);color:var(--tier-gold);border-color:var(--tier-gold-line)}
+  .tb--green{background:var(--tier-green-bg);color:var(--tier-green);border-color:var(--tier-green-line)}
+  .tb--blue{background:var(--tier-blue-bg);color:var(--tier-blue);border-color:var(--tier-blue-line)}
+  .tb--amber{background:var(--tier-amber-bg);color:var(--tier-amber);border-color:var(--tier-amber-line)}
+  .tb--grey{background:var(--tier-grey-bg);color:var(--tier-grey);border-color:var(--tier-grey-line)}
+  .badge-caveat{display:block;font-size:9.5px;color:var(--muted);margin-top:2px}
+  .vcard__secondary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid var(--line)}
+  /* Official FSA Food Hygiene Rating scale badge (compact replica) */
+  /* Toned to the site green family (#1a7f37) — the official FSA lime (#a0c62e) clashed with the
+     rest of the palette (Luke 17-Sep). Text/circles flipped to white for contrast on the green. */
+  .fhr{display:inline-block;background:#1a7f37;border-radius:5px;padding:3px 6px 4px;font-family:Arial,Helvetica,sans-serif;line-height:1;vertical-align:middle}
+  .fhr__hd{font-size:7.5px;font-weight:800;letter-spacing:.02em;color:#fff;text-align:center;padding-bottom:3px;margin-bottom:3px;border-bottom:1px solid rgba(255,255,255,.5)}
+  .fhr__scale{display:flex;gap:2px;align-items:center;justify-content:center}
+  .fhr__scale span{width:13px;height:13px;border-radius:50%;background:#fff;border:1px solid #d7e8dc;color:#1a7f37;font-size:8.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+  .fhr__scale span.on{background:#0d4d22;color:#fff;width:17px;height:17px;font-size:11px;font-weight:800;border-color:#0d4d22}
+  .fhr--txt{font-size:9px;font-weight:700;color:#fff;text-align:center;padding-top:3px}
+  .fhrs{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 7px}
+  .hyg-caveat{font-size:11.5px;line-height:1.35;color:#8a5a00;background:#fff7e6;border:1px solid #f0d089;border-radius:var(--r-sm);padding:6px 9px;margin:0 0 9px}
+  .pop .hyg-caveat{margin-top:6px}
+  .vcard__hours{font-size:11px;color:var(--muted)}
+  /* v2 evidence look applied to the existing .signals trust block (content unchanged) */
+  .vcard .signals{border-left:0;border:1px solid var(--green-line);border-radius:var(--r-md);margin-top:0}
+  .vcard .signals.gold{border-color:var(--gold-line)}
+  .vcard .signals.blue{border-color:var(--tier-blue-line);background:var(--tier-blue-bg);color:#2a5f84}
+  .vcard .signals.amber{border-color:var(--amber-line)}
+  .vcard .signals.grey{border-color:var(--grey-line)}
+  .vcard .signals.unread{border-color:var(--unread-line)}
+  .vcard .signals.unassessed{border-color:var(--unassessed-line)}
+  /* slot 6 action row — reuse .links anchors as pills */
+  .vcard__actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .vcard__actions .action{font-size:11px;font-weight:600;color:var(--teal);padding:4px 10px;border:1px solid var(--line);border-radius:var(--r-pill);background:#fff;text-decoration:none}
+  .vcard__actions .action.book{color:#fff;background:var(--teal);border-color:var(--teal)}
+  .challenge-link{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--muted);padding:4px 10px;border:1px solid var(--line);border-radius:var(--r-pill);background:#fff;text-decoration:none;cursor:pointer}
+  .challenge-link:hover{color:var(--red);border-color:#f5a0a0;background:#fff0f0}
+  /* slot 7 owner Claim CTA + far-right Challenge — administrative row below a hairline separator (Luke 24-Nov) */
+  .vcard__claim{border-top:1px solid var(--line);padding-top:9px;margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .claim-link{font-size:11px;color:var(--muted);text-decoration:none;font-weight:500}
+  .claim-link span{color:var(--teal);font-weight:700}
+  .report-disc{font-size:12px;color:var(--muted);line-height:1.5;background:var(--bg);border-radius:10px;padding:9px 11px;margin:0 0 10px}
+  .report-disc strong{color:var(--ink)}
+  /* mobile bottom-sheet for the Challenge modal (Designer v2 spec) */
+  @keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  @media(max-width:767px){
+    #reportModal{align-items:flex-end;padding:0}
+    #reportModal .box{max-width:none;width:100%;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:sheetUp .22s ease-out;max-height:90vh;overflow-y:auto}
+    #reportModal .box::before{content:"";display:block;width:38px;height:4px;border-radius:var(--r-pill);background:var(--line);margin:-6px auto 14px}
+  }
+</style>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body class="v-split">
+<header>
+  <div class="logo">
+    <span class="shield"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l8 3v6c0 5-3.5 8.8-8 11-4.5-2.2-8-6-8-11V5l8-3z" fill="#fff" opacity=".25"/><path d="M8.5 12.3l2.4 2.4 4.8-5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    Gluten<span class="uk">Safe</span>&nbsp;UK
+  </div>
+  <div class="tag">Helping you find places you can <b style="color:var(--teal)">safely eat gluten free</b></div>
+  <div class="hspace">
+    <div class="views" id="views">
+      <button data-v="list">List</button><button data-v="split" class="on">Split</button><button data-v="map">Map</button>
+    </div>
+    <a class="claim" href="/claim.html">Own a venue? Claim it</a>
+    <span class="whoami" id="whoami" style="display:none"></span>
+    <button class="signin" id="signinBtn">Sign in</button>
+  </div>
+</header>
+<!-- ===== v4 HERO BAND (full width) ===== -->
+<section class="hero-band"><div class="hero-inner">
+  <div class="hero-eyebrow">UK's evidence-based gluten-free venue directory</div>
+  <h1>The UK's largest registry of <em>gluten-free dining.</em></h1>
+  <div class="hero-proof">✓&nbsp;<span class="vtot">170,000+</span> UK venues · gluten-free ratings from first-party evidence · updated 2026-09-18</div>
+  <div class="search-bar">
+    <div class="sb-find">
+      <input class="search-field" id="q" placeholder="Town, postcode, place or cuisine…" autocomplete="off">
+      <span class="chip" id="nearBtn">📍 Near me</span>
+    </div>
+    <div class="sb-filter">
+      <div class="cuisine-ms search-field-sm" id="cuisineMs">
+        <button type="button" class="cuisine-ms-btn" id="cuisineBtn" aria-haspopup="true" aria-expanded="false">🍽 Any cuisine</button>
+        <div class="cuisine-ms-panel" id="cuisinePanel" hidden></div>
+      </div>
+      <select id="cuisine" multiple hidden>
+        <option value="all">🍽 Any cuisine</option>
+        <option value="Italian / pizza">Italian / pizza (75)</option><option value="Indian">Indian (63)</option><option value="Cafe / breakfast">Cafe / breakfast (53)</option><option value="Pub">Pub (36)</option><option value="Chinese">Chinese (22)</option><option value="British">British (20)</option><option value="Burgers / fast food">Burgers / fast food (20)</option><option value="Chicken">Chicken (20)</option><option value="Bakery / desserts">Bakery / desserts (15)</option><option value="Fish & chips">Fish & chips (12)</option><option value="Turkish / kebab">Turkish / kebab (11)</option><option value="Japanese / sushi">Japanese / sushi (7)</option><option value="Thai">Thai (4)</option><option value="Greek">Greek (3)</option><option value="Middle Eastern">Middle Eastern (3)</option><option value="Bubble tea / drinks">Bubble tea / drinks (1)</option><option value="Other">Other (4192)</option>
+      </select>
+      <button class="btn-search" onclick="doSearch(document.getElementById('q').value)">Search</button>
+    </div>
+  </div>
+  <div class="hnear" id="fNear">
+    <span class="radius" id="radius" style="display:none"><span class="rlbl">Within</span>
+      <span class="rchip" data-r="area">This area</span>
+      <span class="rchip on" data-r="5">5 mi</span>
+      <span class="rchip" data-r="10">10 mi</span>
+      <input id="rInput" class="rnum" type="number" min="1" max="15" placeholder="mi" inputmode="numeric">
+    </span>
+  </div>
+  <div class="tier-chips" id="fTier">
+    <span class="chip on" data-tier="all">All venues</span>
+    <span class="chip" data-tier="gold" data-tip="Coeliac UK accredited — this branch"><span class="sw" style="background:#0a5f30"></span>★ Accredited</span><span class="chip" data-tier="green" data-tip="Coeliac provision — CC safeguard stated by the venue"><span class="sw" style="background:#1a7f37"></span>Coeliac provision</span><span class="chip" data-tier="blue" data-tip="GF items listed — safety not verified"><span class="sw" style="background:#3578a8"></span>GF options</span><span class="chip" data-tier="amber" data-tip="Caution — CC risk flagged by the venue"><span class="sw" style="background:#e5a100"></span>Caution</span><span class="chip" data-tier="grey" data-tip="No GF provision identified"><span class="sw" style="background:#6b7680"></span>No GF found</span><span class="chip" data-tier="unassessed" data-tip="On the register but menu not yet read — no GF assessment made"><span class="sw" style="background:#8a94a0"></span>Not assessed</span><span class="chip chip-warn" data-tier="everything" data-tip="The FULL register — includes venues with no GF provision found and those not yet assessed. Floods the view; not for normal browsing.">⚠ All venues inc non-GF</span>
+  </div>
+</div></section>
+<!-- ===== v4 HONESTY BANNER (full width) — count + sort ===== -->
+<div class="honesty-banner">
+  <div class="sort-row">Sort:
+    <select class="cuisine sortsel" id="sort" title="Sort the list">
+      <option value="rank">Best first (tier rank → recency)</option>
+      <option value="accred">Most trusted first</option>
+      <option value="dishes">Most GF dishes</option>
+      <option value="distance">Nearest first</option>
+      <option value="name">Name A–Z</option>
+    </select>
+  </div>
+</div>
+<div class="wrap">
+  <div id="list"><div class="inner">
+    <div class="count" id="count"></div>
+    <div id="cards"></div>
+  </div></div>
+  <div id="map"></div>
+</div>
+<button id="fab">🗺 Map</button>
+<footer class="site-footer"><a class="footer-claim" href="/claim.html">Own a venue? Claim it →</a></footer>
+<div class="modal" id="signinModal">
+  <div class="box">
+    <button class="x" id="signinClose">×</button>
+    <h2>See every venue — free</h2>
+    <p>GlutenSafe is free. Pop in your email to unlock the full list and map, and we'll remember you next time.</p>
+    <input type="email" id="signinEmail" placeholder="you@example.com" autocomplete="email">
+    <div class="hp"><input type="text" id="signinHp" tabindex="-1" autocomplete="off"></div>
+    <input type="password" id="signinPw" placeholder="Password (optional)" autocomplete="current-password">
+    <button class="go" id="signinGo">Continue</button>
+    <div class="err" id="signinErr" style="display:none"></div>
+    <div class="or">No password? Leave it blank and we'll email you a one-tap sign-in link.</div>
+  </div>
+</div>
+<!-- Set-a-password dialog (signed-in users; optional convenience over the magic link) -->
+<div class="modal" id="pwModal">
+  <div class="box">
+    <button class="x" id="pwClose">×</button>
+    <h2>Set a password</h2>
+    <p>Optional — add a password so you can sign in instantly next time, instead of waiting for an email link.</p>
+    <input type="password" id="pwNew" placeholder="New password (at least 8 characters)" autocomplete="new-password">
+    <button class="go" id="pwGo">Save password</button>
+    <div class="err" id="pwErr" style="display:none"></div>
+  </div>
+</div>
+<!-- Challenge-this-rating dialog. Queues a human re-check; never auto-changes a grade. -->
+<div class="modal" id="reportModal">
+  <div class="box">
+    <button class="x" id="reportClose">×</button>
+    <h2>Challenge this rating</h2>
+    <p id="reportSub">Tell us what's wrong and we'll re-check by hand — a report never auto-changes a rating.</p>
+    <select class="msel" id="reportReason" style="margin-bottom:10px">
+      <option value="">Choose a reason…</option>
+      <option value="too-generous">Rating is too generous / not actually safe</option>
+      <option value="too-harsh">Rating is too harsh / it's better than shown</option>
+      <option value="no-longer-gf">No longer offers gluten-free</option>
+      <option value="prep-claim-wrong">Preparation / cross-contamination claim is wrong</option>
+      <option value="glutened">I was glutened here</option>
+      <option value="closed">Venue has closed</option>
+      <option value="other">Something else</option>
+    </select>
+    <textarea class="mta" id="reportDetail" placeholder="Add any detail (optional)" style="margin-bottom:10px"></textarea>
+    <input type="email" class="msel" id="reportEmail" placeholder="Your email (optional, for a reply)" style="margin-bottom:10px">
+    <div class="hp"><input type="text" id="reportHp" tabindex="-1" autocomplete="off"></div>
+    <button class="go" id="reportGo">Submit report</button>
+    <div class="err" id="reportErr" style="display:none"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+// --- first-party analytics (no cookies, no third party). A random localStorage id lets us
+// count unique visitors without any PII; events fire-and-forget so they never block the UI. ---
+var __vid;try{__vid=localStorage.getItem('gs_vid');if(!__vid){__vid=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());localStorage.setItem('gs_vid',__vid);}}catch(e){__vid=null;}
+function track(type,extra){try{var body=JSON.stringify(Object.assign({type:type,visitor:__vid,path:location.pathname},extra||{}));if(navigator.sendBeacon){navigator.sendBeacon('/api/v1/track',new Blob([body],{type:'application/json'}));}else{fetch('/api/v1/track',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true}).catch(function(){});}}catch(e){}}
+track('pageview');
+let V = [];
+// First load fetches the OVERVIEW (area index + counts + the 2 accredited venues) — never the
+// whole dataset. Signed-out visitors get a 2-venue preview. Actual venues load one scope at a
+// time (area / search / near-me) so no single request can pull the full set. See loadScope().
+fetch('/api/v1/venues',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).then(d=>{
+  window.__gated=!!d.gated;window.__email=d.email||'';
+  if(d.mode==='overview'){
+    window.__areas=d.areas||[];window.__grand=d.grandTotal||0;window.__total=d.grandTotal||0;
+    window.__gold=d.gold||[];V=window.__gold.slice();
+  }else{ // gated preview (signed out) or a legacy full payload
+    window.__areas=[];window.__gold=[];V=d.venues||[];window.__total=d.total||V.length;
+  }
+  // Fill the hero + banner venue counts from the live total (never a hardcoded, drifting number)
+  try{var _n=window.__total?Number(window.__total).toLocaleString('en-GB'):null;if(_n)document.querySelectorAll('.vtot').forEach(function(e){e.textContent=_n;});}catch(e){}
+  // tidy the ?signedin=1 marker left by the magic-link redirect
+  if(location.search.indexOf('signedin=1')>=0&&history.replaceState)history.replaceState(null,'',location.pathname);
+  boot();}).catch(function(e){console.error(e);var l=document.getElementById('list');if(l)l.innerHTML='<p style="padding:20px">Couldn\'t load venue data — please refresh.</p>';});
+function boot(){
+const map = L.map('map',{zoomControl:true}).setView([53.0,-1.5],6);
+// Keyless basemap — CARTO's light_all now demands an API key (serves an "API KEY REQUIRED"
+// watermark otherwise), so we use standard OpenStreetMap tiles, which are free and keyless.
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  attribution:'© OpenStreetMap contributors', subdomains:'abc', maxZoom:19}).addTo(map);
+// Cluster the pins — with ~800 venues, individual markers choke phones. Clusters keep it
+// smooth and expand to real pins as you zoom in.
+const cluster=L.markerClusterGroup({maxClusterRadius:45,spiderfyOnMaxZoom:true,chunkedLoading:true});
+map.addLayer(cluster);
+const byKey={};
+const state={area:'all',tier:'all',cats:new Set(),q:'',near:null,radius:'5',sort:'rank',favView:false,_center:null,_placePick:null};
+let lastPts=[];
+// A typed UK postcode (full or outward part) triggers a radius search server-side; we detect it
+// here too so we can show the radius control. Needs at least one digit so plain words don't match.
+function isPostcode(t){t=String(t||'').trim();return /\d/.test(t)&&/^[a-z]{1,2}\d[a-z\d]?(\s*\d[a-z]{0,2})?$/i.test(t);}
+let _rTimer=null;
+// --- Scoped loading. The server ships one slice at a time (area / search / near), never the
+// whole set. tier & cuisine filters stay client-side over whatever slice is loaded. A sequence
+// guard drops stale responses if the user keeps typing. ---
+let _seq=0,_qTimer=null;
+function areaMatch(term){
+  term=String(term||'').toLowerCase().trim();if(term.length<2)return null;
+  return (window.__areas||[]).map(a=>a.area).find(a=>{const al=a.toLowerCase();return al===term||al.indexOf(term)>=0||term.indexOf(al)>=0;})||null;
+}
+function loadScope(params){
+  const my=++_seq;
+  const cc=document.getElementById('count');if(cc)cc.innerHTML='<b>Loading…</b>';
+  const qs=new URLSearchParams(params).toString();
+  // Browse/radius scopes normally load the published spine only (include_grey). When the user has
+  // the "Not assessed" chip active we widen to include_all so the unassessed/unread venues appear —
+  // kept off the default browse so a radius list isn't flooded with 84k unlabelled greys.
+  const inc=(state.tier==='unassessed'||state.tier==='everything')?'include_all=1':'include_grey=1';
+  return fetch('/api/v1/venues?'+inc+'&'+qs,{credentials:'same-origin',cache:'no-store'})
+    .then(r=>r.json().then(j=>({s:r.status,j:j}),()=>({s:r.status,j:{}})))
+    .then(o=>{
+      if(my!==_seq)return; // superseded by a newer request
+      if(o.s===429){V=[];render();const c=document.getElementById('count');if(c)c.innerHTML='<b>Slow down a moment</b> — too many searches; please try again shortly.';return;}
+      // Ambiguous place name (several UK "Westfield"s we cover) -> the server returns choices; show
+      // a picker instead of a venue list. The user taps one, which re-queries as a radius search.
+      if(o.j&&o.j.mode==='places'&&Array.isArray(o.j.choices)&&o.j.choices.length){renderPlaceChoices(o.j.choices,(o.j.scope&&o.j.scope.q)||state.q);return;}
+      // Signed-out location scope -> the server returns COUNTS ONLY (no venue list): the graded-safe
+      // SET membership is the paid product. Show a counts card + sign-in CTA, no map/list.
+      if(o.j&&o.j.countsOnly&&o.j.counts){renderGuestCounts(o.j);return;}
+      V=(o.j&&o.j.venues)||[];
+      // If the server did a radius search (Near me or a geocoded postcode) it echoes the centre;
+      // capture it so cards can show distance + sort nearest-first even for a postcode search.
+      const nc=o.j&&o.j.scope&&o.j.scope.near;
+      if(nc){const p=String(nc).split(',').map(Number);state._center=isFinite(p[0])?{lat:p[0],lng:p[1]}:null;}else{state._center=null;}
+      // A text query the server resolved to a PLACE (shopping centre / town) comes back as a radius
+      // search with scope.place set. Remember the resolved name and reveal the radius control so the
+      // user can widen the search, exactly like a postcode search.
+      state._placeLabel=(o.j&&o.j.scope&&o.j.scope.place)||null;
+      if(state._placeLabel&&!state.near)showRadius();
+      render();
+      if(state._placeLabel){const cc2=document.getElementById('count');if(cc2)cc2.innerHTML+=' · near <b>'+esc(state._placeLabel)+'</b>';}
+    }).catch(()=>{if(my===_seq){V=[];render();}});
+}
+// Reset to the landing: the 2 accredited venues + a "pick an area or search" prompt.
+function showOverview(){state.area='all';state.q='';state.near=null;state._placePick=null;state.favView=false;V=(window.__gold||[]).slice();_seq++;render();}
+// Ambiguous-place picker: the server sent >1 covered candidate for a place name; let the user
+// choose rather than guessing. Tapping a choice re-queries as a radius search around it.
+function renderPlaceChoices(choices,q){
+  state._center=null;state._placeLabel=null;state._placePick=null;window.__placeChoices=choices;
+  const cc=document.getElementById('count');
+  if(cc)cc.innerHTML='<b>More than one “'+esc(q)+'”</b> — which did you mean?';
+  document.getElementById('cards').innerHTML='<div class="places">'+choices.map((c,i)=>
+    '<button class="placeopt" data-i="'+i+'"><span class="pl">'+esc(c.label)+'</span>'+
+    '<span class="pc">'+c.count+' venue'+(c.count===1?'':'s')+' nearby</span></button>').join('')+'</div>';
+  cluster.clearLayers();lastPts=[];
+}
+// Signed-out location scope -> counts only. Show "N places · M rated safe" + a sign-in CTA, and
+// clear the map/list entirely: the server sent no venues (the graded-safe set is the product).
+function renderGuestCounts(j){
+  state._center=null;
+  const sc=j.scope||{}, c=j.counts||{total:0,safe:0,byTier:{}};
+  state._placeLabel=sc.place||null;
+  const label=sc.area||sc.place||sc.q||state.q||'';
+  let where='nearby';
+  if(sc.area)where='in '+esc(sc.area);
+  else if(sc.place)where='near '+esc(sc.place);
+  else if(sc.q)where='near '+esc(sc.q);
+  else if(state.near)where='near you';
+  const total=c.total||0, safe=c.safe||0, bt=c.byTier||{};
+  const cardsEl=document.getElementById('cards'), countEl=document.getElementById('count');
+  cluster.clearLayers();lastPts=[];
+  if(!total){
+    cardsEl.innerHTML=(isPostcode(label)?notifyPanelHtml(label):searchGapHtml(label||'here'));
+    countEl.innerHTML='<b>0 assessed venues</b> '+where+' yet';
+    wireDynamic();return;
+  }
+  const parts=[];
+  if(bt.gold)parts.push(bt.gold+' accredited');
+  if(bt.green)parts.push(bt.green+' coeliac provision');
+  if(bt.blue)parts.push(bt.blue+' with GF options');
+  const bd=parts.length?'<div class="gc-break">'+parts.join(' · ')+'</div>':'';
+  cardsEl.innerHTML=
+    '<div class="gate gate--counts">'
+    +'<div class="gc-total"><span class="gc-n">'+total+'</span> place'+(total===1?'':'s')+' '+where+'</div>'
+    +'<div class="gc-safe"><b>'+safe+'</b> rated gluten-free safe</div>'+bd
+    +'<p>Sign in free to see them on the map — with the GlutenSafe rating, menu detail and gluten-free breadth for every one.</p>'
+    +'<button id="gateBtn">Get my free sign-in link</button>'
+    +'</div>';
+  countEl.innerHTML='<b>'+total+' place'+(total===1?'':'s')+'</b> '+where+' — <b>'+safe+'</b> rated safe';
+  wireDynamic();
+}
+function pickPlace(i){
+  const c=(window.__placeChoices||[])[i];if(!c)return;
+  state.near=null;state._placePick={lat:c.lat,lng:c.lng,name:c.name};
+  state.q=c.name;const qi=document.getElementById('q');if(qi)qi.value=c.name;
+  state.area='all';showRadius();
+  loadScope({near:c.lat+','+c.lng,radius:state.radius==='area'?'area':state.radius,place:c.name});
+}
+// --- List ⇄ Split ⇄ Map toggle. Desktop defaults to split; phones default to list with a
+// floating switch (the split view has no room on a phone).
+const isDesktop=matchMedia('(min-width:900px)').matches;
+function setView(v){
+  document.body.className='v-'+v;
+  document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const fab=document.getElementById('fab');
+  fab.textContent=v==='map'?'📋 List':'🗺 Map';
+  if(window.layout)layout();
+  if(v!=='list'){setTimeout(()=>{map.invalidateSize();if(lastPts.length)map.fitBounds(lastPts,{padding:[40,40],maxZoom:13});},60);}
+}
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+document.getElementById('fab').onclick=()=>setView(document.body.className==='v-map'?'list':'map');
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+// FHRS food-hygiene rating -> coloured badge. Numeric 0–5 gets "Hygiene N/5";
+// Awaiting/Exempt shown honestly; missing (chains) shows nothing.
+function hygBadge(h){
+  const s=String(h==null?'':h);
+  if(/^[0-5]$/.test(s)) return '<span class="hyg h'+s+'" title="Food Standards Agency food-hygiene rating">Hygiene '+s+'/5</span>';
+  if(s==='AwaitingInspection') return '<span class="hyg hx" title="FSA hygiene inspection pending">Hygiene: awaiting</span>';
+  if(s==='Exempt') return '<span class="hyg hx" title="FSA hygiene: exempt">Hygiene: exempt</span>';
+  return '';
+}
+function hygPin(h){const s=String(h==null?'':h);return /^[0-5]$/.test(s)?s:'';}
+// "Checked Aug 2026" freshness stamp (month only, per Luke #2).
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function checkedLabel(iso){const d=iso?new Date(iso):null;return d&&!isNaN(d)?'Checked '+MON[d.getMonth()]+' '+d.getFullYear():'';}
+// Coeliac UK accreditation badge (Luke #1) — only when the venue's own evidence states it.
+// Show the ✔ Accredited pill only on NON-gold rows — a gold venue's tier badge already reads
+// "Accredited", so firing this too would double-badge it (Bill's, spotted 20-Aug).
+function accredBadge(v){return (v.accredited&&v._tier!=='gold')?'<span class="accred" title="Venue states Coeliac UK / GF accreditation">✔ Accredited</span>':'';}
+// v2 tier stripe redesign: FHRS star block for slot 4 (built from the same hygiene value hygBadge uses).
+function fhrsBlock(v){
+  const s=String(v.hygiene==null?'':v.hygiene);
+  if(/^[0-5]$/.test(s)){
+    const n=+s;
+    const cells=[0,1,2,3,4,5].map(function(i){return '<span'+(i===n?' class="on"':'')+'>'+i+'</span>';}).join('');
+    return '<div class="fhr" title="Food Standards Agency food hygiene rating — '+n+' out of 5"><div class="fhr__hd">FOOD HYGIENE RATING</div><div class="fhr__scale">'+cells+'</div></div>';
+  }
+  if(s==='AwaitingInspection')return '<div class="fhrs" title="FSA hygiene inspection pending">FHRS: awaiting</div>';
+  if(s==='Exempt')return '<div class="fhrs" title="FSA hygiene: exempt">FHRS: exempt</div>';
+  return '';
+}
+// Sub-3★ caveat (Luke 26-Sep): venues with an FSA hygiene rating below 3 are surfaced with their
+// GF grade held at blue (server-side hygiene-cap), plus this honest note that we don't routinely
+// assess the GF suitability of low-hygiene venues. Numeric 0/1/2 only — awaiting/exempt/missing
+// carry no rating so no caveat.
+function hygCaveat(v){
+  const s=String(v.hygiene==null?'':v.hygiene);
+  if(/^[0-2]$/.test(s)) return '<div class="hyg-caveat" title="FSA food-hygiene rating below 3 out of 5">⚠️ Food-hygiene rating '+s+'/5 — we don’t routinely assess the gluten-free suitability of venues rated under 3★.</div>';
+  return '';
+}
+// v2 tier badge (bordered pill above the name) — emoji + the existing plain-English label.
+const _TB={gold:['🥇','tb--gold'],green:['🟢','tb--green'],blue:['ℹ','tb--blue'],amber:['⚠','tb--amber'],grey:['⚪','tb--grey'],unread:['•','tb--grey'],unassessed:['•','tb--grey']};
+function tierBadgeV2(v){
+  const t=_TB[v._tier]||_TB.grey;
+  const caveat=(v._tier==='blue')?'<span class="badge-caveat">Safety protocol not verified</span>':'';
+  return '<span class="tbwrap"><span class="tier-badge '+t[1]+'">'+t[0]+' '+esc(v._tierLabel)+'</span>'+accredBadge(v)+caveat+'</span>';
+}
+// Haversine distance in miles between two lat/lng points (for "Near me" sort).
+function distMi(aLat,aLng,bLat,bLng){
+  const R=3958.8,toR=x=>x*Math.PI/180;
+  const dLat=toR(bLat-aLat),dLng=toR(bLng-aLng);
+  const s=Math.sin(dLat/2)**2+Math.cos(toR(aLat))*Math.cos(toR(bLat))*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(s),Math.sqrt(1-s));
+}
+function distLabel(mi){return mi==null?'':(mi<0.1?'<0.1 mi':mi.toFixed(mi<10?1:0)+' mi');}
+// Evidence display (ported from build-site.mjs, Luke 2/3-Sep + regression fix 8-Sep): the
+// "In the venue's own words" heading is reserved for a GENUINE verbatim venue quote on the
+// tiers where the venue makes a real spoken claim (gold/green/amber). Our own narration
+// ("We read the venue's own menu…", or a line that merely restates the tier badge) must NOT
+// wear that label. Blue's signal is a menu tag/legend, not a statement — ~95% of the scraped
+// "Venue states: …" quotes there are junk fragments (a beer list, a truncated FAQ — Ascot's
+// "peroni gluten free", Itsu's "ns & vegans will be labelled…"), so blue NEVER gets a quote;
+// it shows a clean source-aware fact line instead (blueEv).
+const _EV_STRIP=/^(Venue(?:’s| own)?[^:]*states:|Venue’s own allergen guide states:)\s*/i;
+const _EV_WRAP=/^[“"'«»\s]+|[”"'«»\s]+$/g;
+const _EV_REDUNDANT=/^(we read the venue|full menu read found no|gluten-free items?\s*(are\s+)?(listed\s+)?on the venue[’']s own menu|venue lists a dedicated gluten-free menu|the venue[’']s own website states a dedicated)/i;
+const _EV_SOURCE=/deliveroo|just eat|coeliac uk accredited|interactive allergen filter|dishes marked/i;
+const _EV_TRIGGER=/gluten[- ]?free|\bgfo?\b|\bgfa\b|\bngci\b|coeliac|celiac/gi;
+function _evQuote(raw){
+  const m=raw.match(/states:\s*[“"'«]([^”"»]+)[”"»]?/i)||raw.match(/^[“"'«]([^”"»]+)[”"»]$/);
+  if(m)return m[1].trim();
+  if(!_EV_REDUNDANT.test(raw)&&!_EV_SOURCE.test(raw)&&!/^we\b/i.test(raw))return raw.replace(_EV_STRIP,"").replace(_EV_WRAP,"").trim();
+  return null;
+}
+function _evThin(q){return q.replace(_EV_TRIGGER,"").replace(/[^a-z]/gi,"").length<3;}
+function evidenceBlock(v){
+  const raw=(v.evidence||"").trim();
+  const natnote=(v.provenanceSource==="national-site")?"<div class='natnote'>ℹ️ Assessed from the chain's <b>national</b> menu — local branches may vary.</div>":"";
+  if(!raw)return natnote;
+  const quoteTier=(v._tier==='gold'||v._tier==='green'||v._tier==='amber');
+  if(quoteTier){
+    const q=_evQuote(raw);
+    if(q&&!_evThin(q))return "<span class='ev'>“"+esc(q)+"”</span>"+natnote;
+  }
+  if(_EV_SOURCE.test(raw))return "<span class='evsrc'>"+esc(raw)+"</span>"+natnote;
+  return natnote; // narration / thin trigger-word — the tier badge already carries the finding
+}
+// Blue = "GF options listed": no venue statement to quote, so show a plain, source-aware fact
+// line rather than a scraped fragment under a "their own words" heading.
+function blueEv(v){
+  const natnote=(v.provenanceSource==="national-site")?"<div class='natnote'>ℹ️ Assessed from the chain's <b>national</b> menu — local branches may vary.</div>":"";
+  const deliveroo=/deliveroo/i.test(v.provenanceSource||'')||/deliveroo/i.test(v.evidence||'');
+  const line=deliveroo?"<span class='evsrc'>Gluten-free items marked on the venue’s Deliveroo menu.</span>":"";
+  return line+natnote;
+}
+function signalsHtml(v){
+  const ev=evidenceBlock(v);
+  const verify='<div class="verify">Always check with staff.</div>';
+  // Staleness: fade + warn once the check is >6 months old (green/gold only — the tiers that
+  // imply provision the venue could have quietly dropped since we looked).
+  const stale=v._stale?'<div class="stale">⏳ This was checked over 6 months ago — the information may be out of date.</div>':'';
+  if(v._tier==='gold'){
+    return '<div class="signals gold"><b>★ Accredited</b> — venue states a current coeliac accreditation (Coeliac UK / GF Guild).'+ev+stale+verify+'</div>';
+  }
+  if(v._tier==='green'){
+    return '<div class="signals"><b>✓ Venue states dedicated coeliac provision</b> (<b>not independently verified</b>).'+ev+stale+verify+'</div>';
+  }
+  if(v._tier==='amber'){
+    return '<div class="signals amber"><b>⚠ Shared-kitchen warning</b> — venue offers GF but flags a cross-contamination risk (e.g. shared fryer).'+ev+verify+'</div>';
+  }
+  if(v._tier==='grey'){
+    return '<div class="signals grey"><b>Assessed — no gluten-free provision found.</b>'+ev+'</div>';
+  }
+  if(v._tier==='unread'){
+    return '<div class="signals unread"><b>Menu not readable yet</b> — loads via an app, PDF or image, so not graded either way.'+ev+'</div>';
+  }
+  if(v._tier==='unassessed'){
+    return '<div class="signals unassessed"><b>Not yet assessed</b> — no confirmed website to grade.'+ev+'</div>';
+  }
+  return '<div class="signals blue"><b>GF options available</b> — no dedicated coeliac-provision claim.'+blueEv(v)+verify+'</div>';
+}
+// Breadth of GF choice (Luke 18-Aug) — "lots of options" vs "one dish". Shown as a small pill
+// next to the tier. Prefer the first-party distinct-dish count when we have one; else the band.
+function breadthBadge(v){
+  // A GF-dish chip must NEVER appear on a tier that states no/uncertain GF provision — a grey
+  // "no GF found" card showing "Extensive GF · 33 dishes" is a direct contradiction (9-Sep,
+  // Luke). The tier is the trustworthy verdict; the breadth count is stale keyword-match noise
+  // left over from before a real menu read demoted the venue. Chip only on GF-affirming tiers.
+  if(v._tier==='grey'||v._tier==='unread'||v._tier==='unassessed') return '';
+  const L={extensive:'Extensive GF',several:'Several GF',limited:'Limited GF','dedicated-gf-menu':'Dedicated GF menu','menu-allergen-key':'GF-marked menu'};
+  const n=(v.breadthCount!=null&&v.breadthCount>0)?' · '+v.breadthCount+' dish'+(v.breadthCount===1?'':'es'):'';
+  let label=L[v.breadth], cls=v.breadth;
+  if(!label){
+    // unrecognised/missing band — fall back to a count-derived pill so a known dish count always shows
+    if(!(v.breadthCount>0)) return '';
+    label=(v.breadthCount>=10?'Extensive GF':v.breadthCount>=4?'Several GF':'Limited GF');
+    cls=(v.breadthCount>=10?'extensive':v.breadthCount>=4?'several':'limited');
+  }
+  return ' <span class="bbadge b-'+cls+'" title="How much gluten-free choice the venue\'s own menu lists">'+label+n+'</span>';
+}
+function tierBadge(v){return '<span class="badge t-'+v._tier+'">'+v._tierLabel+'</span>';}
+// v2 tier-stripe card (ported 14-Sep). Wrapper keeps class "card" so all existing JS keeps working
+// (selectCard .card[data-k], .card.sel highlight, .card.stale fade, closest('.card') map linkage);
+// "vcard vcard--<tier>" layers the redesign on top. Slots: 1 badge/name · 2 meta · 3 breadth ·
+// 4 FHRS+hours · 5 evidence (signalsHtml) · 6 actions · 7 owner Claim + far-right Challenge.
+// Logged-out card: public open-data only (name, location, cuisine, FSA hygiene). The GlutenSafe
+// rating + menu detail are replaced by a locked strip that opens the free sign-in.
+function lockedCard(v){
+  const loc=esc([v.cuisine,v.area,v.postcode].filter(Boolean).join(' · '));
+  const distTag=v._dist!=null?'<span class="lc-dist"> · 📍 '+distLabel(v._dist)+'</span>':'';
+  const fhrs=fhrsBlock(v);
+  return '<div class="card vcard vcard--locked" data-k="'+esc(v.name+'|'+v.postcode)+'">'+
+    '<div class="vcard__top"><div class="vcard__name">'+esc(v.name)+'</div></div>'+
+    '<div class="cuisine">'+loc+distTag+'</div>'+
+    '<div class="lockrow"><span class="lockrating">🔒 GlutenSafe rating & menu detail</span>'+
+      '<button class="lockbtn" type="button">Sign in free to see</button></div>'+
+    (fhrs?'<div class="vcard__actions">'+fhrs+'</div>':'')+
+  '</div>';
+}
+function card(v){
+  if(v._locked)return lockedCard(v);
+  const menu=v.menu?'<a class="action" href="'+esc(v.menu)+'" target="_blank" rel="noopener">Menu</a>':'';
+  const site=v.site?'<a class="action" href="'+esc(v.site)+'" target="_blank" rel="noopener">Website</a>':'';
+  const phone=v.phone?'<a class="action" href="tel:'+esc(v.phone)+'">Call</a>':'';
+  const book=v.bookingUrl?'<a class="action book" href="'+esc(v.bookingUrl)+'" target="_blank" rel="noopener">Book</a>':'';
+  const chk=checkedLabel(v.checked);
+  const distTag=v._dist!=null?' · 📍 '+distLabel(v._dist):'';
+  const priceTag=v.price?' · '+esc(v.price):'';
+  const hrs=v.hours?'<span class="vcard__hours">🕑 '+esc(v.hours)+'</span>':'';
+  const chkSpan=chk?'<span class="vcard__hours">'+esc(chk)+'</span>':'';
+  const fhrs=fhrsBlock(v);
+  const secondary=(hrs||chkSpan)?'<div class="vcard__secondary">'+hrs+chkSpan+'</div>':'';
+  const fade=(v._stale&&(v._tier==='gold'||v._tier==='green'))?' stale':'';
+  const fav=!!(window.__favs&&v.key&&window.__favs.has(v.key));
+  const heart=v.key?'<button class="heart'+(fav?' on':'')+'" data-fav="'+esc(v.key)+'" title="'+(fav?'Saved to My places':'Save to My places')+'" aria-label="Save to My places">'+(fav?'♥':'♡')+'</button>':'';
+  const challenge=v.key?'<a class="challenge-link" href="#" data-chal="'+esc(v.key)+'" data-cname="'+esc(v.name)+'">⚑ Challenge</a>':'';
+  const claim='<div class="vcard__claim"><a class="claim-link" href="/claim.html">Own this venue? <span>Claim your listing →</span></a>'+challenge+'</div>';
+  const photo=v.photo?'<img class="vcard__photo" src="'+esc(v.photo)+'" loading="lazy" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';
+  return '<div class="card vcard vcard--'+v._tier+fade+'" data-k="'+esc(v.name+'|'+v.postcode)+'"'+(v.key?' data-key="'+esc(v.key)+'"':'')+'>'+
+    photo+
+    '<div class="vcard__top">'+tierBadgeV2(v)+'<div class="vcard__name">'+esc(v.name)+'</div>'+heart+'</div>'+
+    '<div class="cuisine">'+esc([v.cuisine,v.area,v.postcode].filter(Boolean).join(' · '))+priceTag+distTag+breadthBadge(v)+'</div>'+
+    secondary+
+    hygCaveat(v)+
+    signalsHtml(v)+
+    '<div class="vcard__actions">'+fhrs+site+menu+phone+book+'</div>'+
+    claim+
+  '</div>';
+}
+// client tier→pin colour (overrides the baked _color so a design tweak needs no data republish)
+const _PINCOL={gold:'#0a5f30',green:'#1a7f37',blue:'#3578a8',amber:'#e5a100',grey:'#6b7680',unread:'#5b3a9e',unassessed:'#6b7280',locked:'#9aa0a6'};
+function pinIcon(v){
+  const col=_PINCOL[v._tier]||v._color;
+  return L.divIcon({className:'',html:'<div class="pin" style="background:'+col+'"><span>'+hygPin(v.hygiene)+'</span></div>',iconSize:[26,26],iconAnchor:[13,26],popupAnchor:[0,-24]});
+}
+// Scroll the left-hand list to a venue's card and highlight it (pin -> entry).
+function selectCard(k){
+  document.querySelectorAll('.card.sel').forEach(c=>c.classList.remove('sel'));
+  const el=document.querySelector('.card[data-k="'+(window.CSS&&CSS.escape?CSS.escape(k):k.replace(/"/g,'\\"'))+'"]');
+  if(el){el.classList.add('sel');el.scrollIntoView({behavior:'smooth',block:'center'});}
+}
+// --- Access gate + "notify me on an area with gaps" (Luke 1-Sep). The gate is enforced
+// server-side: signed out -> /api/venues returns only a 2-venue preview, so the full dataset
+// is never in the page. Sign-in is a magic link (email a one-tap link -> HttpOnly session).
+// A location search that lands on an area we do not cover yet offers a "email me when it is
+// ready" capture via /api/notify (transactional opt-in; the newsletter is a separate box). ---
+const GAP_LIMIT=2;
+const EMAIL_RE=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+function GATED(){return !!window.__gated;}
+function postJSON(url,p){return fetch(url,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}).then(r=>r.json().then(j=>({ok:r.ok,j}),()=>({ok:r.ok,j:{}})));}
+const postNotify=p=>postJSON('/api/notify',p);
+function whoamiSync(){
+  const w=document.getElementById('whoami'), b=document.getElementById('signinBtn');
+  if(window.__email){w.style.display='';
+    w.innerHTML='<button id="whoamiBtn" class="whoami-trigger" aria-haspopup="true" aria-expanded="false">✓ Signed in <span class="caret">▾</span></button>'+
+      '<div class="whoami-menu" id="whoamiMenu" hidden>'+
+        '<div class="wm-email">Signed in as<b>'+esc(window.__email)+'</b></div>'+
+        '<a id="favLink" class="wm-item">♥ My places</a>'+
+        '<a id="pwLink" class="wm-item">Set a password</a>'+
+        '<a id="signoutLink" class="wm-item wm-signout">Sign out</a>'+
+      '</div>';
+    b.style.display='none';
+    const btn=document.getElementById('whoamiBtn'),menu=document.getElementById('whoamiMenu');
+    const closeMenu=()=>{menu.hidden=true;w.classList.remove('open');btn.setAttribute('aria-expanded','false');};
+    const openMenu=()=>{menu.hidden=false;w.classList.add('open');btn.setAttribute('aria-expanded','true');};
+    btn.onclick=(e)=>{e.stopPropagation();menu.hidden?openMenu():closeMenu();};
+    if(!window.__whoamiDocClose){window.__whoamiDocClose=true;document.addEventListener('click',(e)=>{const m=document.getElementById('whoamiMenu'),ww=document.getElementById('whoami');if(m&&!m.hidden&&ww&&!ww.contains(e.target)){m.hidden=true;ww.classList.remove('open');const bb=document.getElementById('whoamiBtn');if(bb)bb.setAttribute('aria-expanded','false');}});}
+    const so=document.getElementById('signoutLink');if(so)so.onclick=()=>{fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}).then(()=>location.reload()).catch(()=>location.reload());};
+    const fl=document.getElementById('favLink');if(fl)fl.onclick=()=>{closeMenu();if(state.favView){showOverview();}else{showFavs();}};
+    const pl=document.getElementById('pwLink');if(pl)pl.onclick=()=>{closeMenu();openPw();};
+  }else{w.style.display='none';b.style.display='';}
+}
+function gateCardHtml(total){
+  return '<div class="gate gate--slim"><h3>Showing matching venues</h3>'
+   +'<p>The <b>GlutenSafe rating</b>, locations on the map, menu detail and gluten-free breadth are free once you sign in — add your email for a one-tap link.</p>'
+   +'<button id="gateBtn">Get my free sign-in link</button></div>';
+}
+function notifyFormHtml(){
+  return '<form id="notifyForm">'
+   +'<input type="email" id="notifyEmail" placeholder="you@example.com" required value="'+esc(window.__email||'')+'">'
+   +'<button type="submit" id="notifyBtn">Notify me</button>'
+   +'<div class="hp"><input type="text" id="notifyHp" tabindex="-1" autocomplete="off"></div>'
+   +'<div class="err" id="notifyErr" style="display:none"></div>'
+   +'</form>';
+}
+// Shown when a search lands on an area we do NOT cover yet (few/no results).
+function notifyPanelHtml(area){
+  const a=esc(area);
+  return '<div class="notify" id="notify" data-area="'+a+'"><h3>We do not fully cover \''+a+'\' yet</h3>'
+   +'<p>GlutenSafe is expanding across the UK. Want an email the moment we have assessed venues near <b>'+a+'</b>? We will do the research and send you a link — usually within a couple of hours, always within 24 hours.</p>'
+   +notifyFormHtml()+'</div>';
+}
+// Shown when a search lands on an area we DO cover — coverage is always partial, so make it
+// clear we have not assessed every venue there yet (with the honest count) and offer a "tell me
+// as we add more" opt-in.
+function coverageNoticeHtml(area){
+  const a=esc(area);
+  const s=areaStats(area);
+  const tally=s?'<p class="tally">We have assessed <b>'+s.total+'</b> venue'+(s.total===1?'':'s')+' in '+a+' so far — <b>'+s.gf+'</b> have gluten-free options to review.</p>':'';
+  return '<div class="notify" id="notify" data-area="'+a+'"><h3>We have not assessed every venue in \''+a+'\' yet</h3>'
+   +tally
+   +'<p>These are the venues in <b>'+a+'</b> we have checked so far — we are adding more all the time. Want an email when we have assessed more of '+a+'?</p>'
+   +notifyFormHtml()+'</div>';
+}
+// A free-text search (venue/brand, or a place we may not cover) that returned little or nothing.
+// Deliberately does NOT assert the query is an "area we don't cover" — it may be a venue name.
+// Postcodes are handled separately (notifyPanelHtml); this is the catch-all for everything else.
+function searchGapHtml(term){
+  const t=esc(term);
+  return '<div class="notify" id="notify" data-area="'+t+'" data-mode="search"><h3>Not much for \''+t+'\' yet</h3>'
+   +'<p>If you were searching a <b>place</b>, try a postcode or tap <b>📍 Near me</b>. If it\'s a <b>venue</b>, we may not have assessed it yet — we are adding venues across the UK all the time. Want an email as we add more?</p>'
+   +notifyFormHtml()+'</div>';
+}
+// Landing panel (signed-in, nothing chosen): quick-jump to the best-covered areas + a nudge to
+// search or use near-me. Results load per-scope, so this is the starting point.
+function overviewHtml(){
+  const areas=(window.__areas||[]);
+  const gated=GATED();
+  // Logged out we only hold public totals per area (no GF breakdown); show the total. Signed in,
+  // show the GF count as before.
+  const chips=areas.slice(0,12).map(a=>'<button class="areajump" data-jump="'+esc(a.area)+'">'+esc(a.area)+' <span>'+(gated?((a.total||0)+' venues'):((a.gf||0)+' GF'))+'</span></button>').join('');
+  return '<div class="notify" id="overview"><h3>Where are you eating?</h3>'
+   +'<p>We cover <b>'+areas.length+'</b> UK areas so far, <b>'+(window.__grand||0)+'</b> venues'+(gated?' — search free to see how many places near you are rated safe; sign in to see them on the map':' assessed')+'. Pick an area, search a place or dish, or tap <b>📍 Near me</b> — results load as you go.</p>'
+   +(chips?'<div class="ajwrap">'+chips+'</div>':'')+'</div>';
+}
+// Does the search term denote one of our covered areas? Keys off the OVERVIEW area index (which
+// lists every covered area) — not the loaded slice, which now only holds the current scope.
+function coveredAreaFor(q){
+  q=String(q||'').toLowerCase().trim();
+  if(q.length<2)return null;
+  return (window.__areas||[]).map(a=>a.area).find(a=>{const al=a.toLowerCase();return al===q||al.indexOf(q)>=0||q.indexOf(al)>=0;})||null;
+}
+// The overview record for a covered area (holds total + per-tier + gf counts).
+function areaStats(area){const a=String(area||'').toLowerCase();return (window.__areas||[]).find(x=>x.area.toLowerCase()===a)||null;}
+function wireDynamic(){
+  const gb=document.getElementById('gateBtn');if(gb)gb.onclick=openSignin;
+  document.querySelectorAll('#cards .lockbtn').forEach(b=>b.onclick=openSignin);
+  document.querySelectorAll('#overview .areajump').forEach(b=>b.onclick=()=>{const a=b.getAttribute('data-jump');const qi=document.getElementById('q');if(qi)qi.value=a;doSearch(a);});
+  const nf=document.getElementById('notifyForm');
+  if(nf)nf.onsubmit=function(ev){
+    ev.preventDefault();
+    if(document.getElementById('notifyHp').value)return; // honeypot
+    const email=document.getElementById('notifyEmail').value.trim();
+    if(!EMAIL_RE.test(email))return;
+    const marketing=false;
+    const nEl=document.getElementById('notify');
+    const areaName=(nEl&&nEl.getAttribute('data-area'))||state.q.trim()||state.area;
+    const mode=(nEl&&nEl.getAttribute('data-mode'))||'area';
+    const btn=document.getElementById('notifyBtn');btn.disabled=true;btn.textContent='Sending…';
+    postNotify({kind:'area',area:areaName,email:email,marketing:marketing}).then(res=>{
+      const n=document.getElementById('notify');
+      if(res.ok){
+        const okMsg = mode==='search'
+          ? '<div class="ok">✓ You are on the list. We will email '+esc(email)+' as we add more venues across the UK.</div>'
+          : '<div class="ok">✓ You are on the list. We will email '+esc(email)+' the moment '+esc(areaName)+' is ready.</div>';
+        if(n)n.innerHTML=okMsg;
+      }else{
+        const er=document.getElementById('notifyErr');
+        if(er){er.textContent=(res.j&&res.j.error)||'Something went wrong — try again.';er.style.display='';}
+        btn.disabled=false;btn.textContent='Notify me';
+      }
+    }).catch(()=>{
+      const er=document.getElementById('notifyErr');
+      if(er){er.textContent='Network error — try again.';er.style.display='';}
+      btn.disabled=false;btn.textContent='Notify me';
+    });
+  };
+}
+// Sign-in modal (wired once at boot).
+const _modal=document.getElementById('signinModal');
+function openSignin(){const e=document.getElementById('signinErr');e.style.display='none';_modal.classList.add('on');setTimeout(()=>document.getElementById('signinEmail').focus(),50);}
+function closeSignin(){_modal.classList.remove('on');}
+document.getElementById('signinBtn').onclick=openSignin;
+document.getElementById('signinClose').onclick=closeSignin;
+_modal.addEventListener('click',e=>{if(e.target===_modal)closeSignin();});
+document.getElementById('signinGo').onclick=function(){
+  if(document.getElementById('signinHp').value){closeSignin();return;} // honeypot
+  const email=document.getElementById('signinEmail').value.trim();
+  const marketing=false;
+  const err=document.getElementById('signinErr');err.style.display='none';
+  if(!EMAIL_RE.test(email)){err.textContent='Please enter a valid email.';err.style.display='';return;}
+  const go=this;
+  // Password path (optional): if a password is typed, sign in instantly via the v1 API. Blank
+  // password falls through to the default magic-link email flow. (Item 2, Luke 9-Sep.)
+  const pw=document.getElementById('signinPw').value;
+  if(pw){
+    go.disabled=true;go.textContent='Signing in…';
+    postJSON('/api/v1/auth/login',{email:email,password:pw}).then(res=>{
+      if(res.ok){location.reload();}
+      else{go.disabled=false;go.textContent='Continue';err.textContent='Email or password not recognised. Leave the password blank for an email link instead.';err.style.display='';}
+    }).catch(()=>{go.disabled=false;go.textContent='Continue';err.textContent='Network error — try again.';err.style.display='';});
+    return;
+  }
+  go.disabled=true;go.textContent='Sending…';
+  postJSON('/api/auth/request',{email:email,marketing:marketing}).then(res=>{
+    if(res.ok){
+      document.querySelector('#signinModal .box').innerHTML=
+        '<button class="x" id="signinClose2">×</button>'
+        +'<h2>Check your email</h2>'
+        +'<p>We have sent a one-tap sign-in link to <b>'+esc(email)+'</b>. Open it on this device to unlock GlutenSafe. The link lasts 30 minutes.</p>'
+        +'<button class="go" id="signinDone">Done</button>';
+      document.getElementById('signinDone').onclick=closeSignin;
+      document.getElementById('signinClose2').onclick=closeSignin;
+    }else{go.disabled=false;go.textContent='Continue';err.textContent=(res.j&&res.j.error)||'Something went wrong — try again.';err.style.display='';}
+  }).catch(()=>{go.disabled=false;go.textContent='Continue';err.textContent='Network error — try again.';err.style.display='';});
+};
+// --- Toast (lightweight confirmations) ---
+let _toastT=null;
+function toast(msg){const el=document.getElementById('toast');if(!el)return;el.textContent=msg;el.classList.add('on');clearTimeout(_toastT);_toastT=setTimeout(()=>el.classList.remove('on'),2600);}
+
+// --- Favourites / "My places" (Item 3). Anchored to v.key (== Turso venue_key) so a re-publish
+// never detaches a save. Signed-out visitors get nudged to sign in on first tap. ---
+window.__favs=new Set();window.__favList=[];
+function loadFavs(){
+  if(!window.__email){window.__favs=new Set();window.__favList=[];return Promise.resolve();}
+  return fetch('/api/v1/me/favourites',{credentials:'same-origin',cache:'no-store'})
+    .then(r=>r.ok?r.json():{venues:[]}).then(d=>{window.__favList=d.venues||[];window.__favs=new Set(window.__favList.map(v=>v.key));})
+    .catch(()=>{});
+}
+function toggleFav(btn){
+  if(!window.__email){openSignin();return;}
+  const key=btn.getAttribute('data-fav');if(!key)return;
+  const on=window.__favs.has(key);
+  // optimistic flip
+  if(on)window.__favs.delete(key);else window.__favs.add(key);
+  btn.classList.toggle('on',!on);btn.textContent=on?'♡':'♥';btn.title=on?'Save to My places':'Saved to My places';
+  fetch('/api/v1/me/favourites',{method:on?'DELETE':'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({venue_key:key})})
+    .then(r=>{if(!r.ok)throw 0;toast(on?'Removed from My places':'Saved to My places');})
+    .catch(()=>{ // revert on failure
+      if(on)window.__favs.add(key);else window.__favs.delete(key);
+      btn.classList.toggle('on',on);btn.textContent=on?'♥':'♡';toast('Couldn\'t save — try again');
+    });
+}
+function showFavs(){
+  if(!window.__email){openSignin();return;}
+  state.favView=true;state.area='all';state.q='';state.near=null;state._center=null;state._placePick=null;
+  state.cats.clear();syncCuisineUI();
+  const qi=document.getElementById('q');if(qi)qi.value='';hideRadius();clearNear();
+  const cc=document.getElementById('count');if(cc)cc.innerHTML='<b>Loading your saved places…</b>';
+  loadFavs().then(()=>{V=(window.__favList||[]).slice();render();});
+}
+
+// --- Challenge this rating (Item 5). Queues a human re-check via /api/v1/reports; never
+// auto-changes a grade. ---
+let _reportKey=null;
+const _reportModal=document.getElementById('reportModal');
+function openReport(key,name){
+  if(!key)return;_reportKey=key;
+  document.getElementById('reportReason').value='';
+  document.getElementById('reportDetail').value='';
+  document.getElementById('reportEmail').value=window.__email||'';
+  document.getElementById('reportHp').value='';
+  const err=document.getElementById('reportErr');err.style.display='';err.style.display='none';
+  document.getElementById('reportSub').innerHTML='Challenge the rating for <b>'+esc(name||'this venue')+'</b>.<div class="report-disc"><strong>Ratings are never changed automatically.</strong> Your report queues a moderation review — a human checks every report before anything changes.</div>';
+  const go=document.getElementById('reportGo');go.disabled=false;go.textContent='Submit report';
+  _reportModal.classList.add('on');
+}
+function closeReport(){_reportModal.classList.remove('on');}
+document.getElementById('reportClose').onclick=closeReport;
+_reportModal.addEventListener('click',e=>{if(e.target===_reportModal)closeReport();});
+document.getElementById('reportGo').onclick=function(){
+  if(document.getElementById('reportHp').value){closeReport();return;} // honeypot
+  const reason=document.getElementById('reportReason').value;
+  const err=document.getElementById('reportErr');err.style.display='none';
+  if(!reason){err.textContent='Please choose a reason.';err.style.display='';return;}
+  const detail=document.getElementById('reportDetail').value.trim();
+  const contact=document.getElementById('reportEmail').value.trim();
+  const go=this;go.disabled=true;go.textContent='Sending…';
+  postJSON('/api/v1/reports',{venue_key:_reportKey,reason:reason,detail:detail,contact_email:contact}).then(res=>{
+    if(res.ok){closeReport();toast('Thanks — we\'ll re-check this venue.');}
+    else{go.disabled=false;go.textContent='Submit report';err.textContent=(res.j&&res.j.error)||'Something went wrong — try again.';err.style.display='';}
+  }).catch(()=>{go.disabled=false;go.textContent='Submit report';err.textContent='Network error — try again.';err.style.display='';});
+};
+
+// --- Set a password (Item 2, signed-in convenience over the magic link) ---
+const _pwModal=document.getElementById('pwModal');
+function openPw(){const e=document.getElementById('pwErr');e.style.display='none';document.getElementById('pwNew').value='';const g=document.getElementById('pwGo');g.disabled=false;g.textContent='Save password';_pwModal.classList.add('on');setTimeout(()=>document.getElementById('pwNew').focus(),50);}
+function closePw(){_pwModal.classList.remove('on');}
+document.getElementById('pwClose').onclick=closePw;
+_pwModal.addEventListener('click',e=>{if(e.target===_pwModal)closePw();});
+document.getElementById('pwGo').onclick=function(){
+  const pw=document.getElementById('pwNew').value;
+  const err=document.getElementById('pwErr');err.style.display='none';
+  if(pw.length<8){err.textContent='Password must be at least 8 characters.';err.style.display='';return;}
+  const go=this;go.disabled=true;go.textContent='Saving…';
+  postJSON('/api/v1/auth/password',{password:pw}).then(res=>{
+    if(res.ok){closePw();toast('Password saved — you can use it to sign in next time.');}
+    else{go.disabled=false;go.textContent='Save password';err.textContent=(res.j&&res.j.error)||'Couldn\'t save — try again.';err.style.display='';}
+  }).catch(()=>{go.disabled=false;go.textContent='Save password';err.textContent='Network error — try again.';err.style.display='';});
+};
+
+// Client-side sort over the loaded slice (Item 1, Luke 9-Sep). "best first" keeps the server's
+// order — which is nearest-first for a radius/Near-me search, else tier rank. The rest are
+// explicit user choices. Nulls (e.g. no dish count, no distance) always sink to the bottom.
+function sortList(list,center){
+  const byName=(a,b)=>String(a.name).localeCompare(String(b.name));
+  const byRank=(a,b)=>a._rank-b._rank||byName(a,b);
+  const byDist=(a,b)=>(a._dist==null)-(b._dist==null)||((a._dist||0)-(b._dist||0));
+  switch(state.sort){
+    case 'accred': list.sort(byRank); break;
+    case 'dishes': list.sort((a,b)=>{
+      // ignore stale breadth counts on non-GF tiers (grey/unread/unassessed) so they can't
+      // leapfrog real GF venues in this sort — same reason the chip is hidden on them.
+      const gf=v=>v._tier!=='grey'&&v._tier!=='unread'&&v._tier!=='unassessed';
+      const av=gf(a)?a.breadthCount:null, bv=gf(b)?b.breadthCount:null;
+      if(av==null&&bv==null)return byRank(a,b);if(av==null)return 1;if(bv==null)return -1;
+      return (bv-av)||byRank(a,b);}); break;
+    case 'distance': list.sort(byDist); break;
+    case 'name': list.sort(byName); break;
+    default: if(center)list.sort(byDist); // 'rank'/best: nearest-first when centred, else server order
+  }
+}
+function render(){
+  const q=state.q.toLowerCase().trim();
+  // The SERVER already scoped V to this search / area / near slice (postcode, town, name and
+  // cuisine are all matched server-side). Re-filtering by the query here is what used to hide
+  // valid postcode matches — so we DON'T. We only apply the tier + cuisine refinements
+  // client-side over whatever slice the server returned.
+  // Tier chips are a MINIMUM quality bar (Luke 26-Sep): picking a positive tier shows that tier AND
+  // everything ranked better — pick "Coeliac provision" (green) and you also get "Accredited" (gold).
+  // 'grey' (No GF found) and the "Not assessed" chip stay EXACT — they're "show me this category",
+  // not a bar. 'all' shows everything.
+  const _RANK={gold:0,green:1,blue:2,amber:3,grey:4,unread:5,unassessed:6};
+  const LADDER=new Set(['gold','green','blue','amber']);
+  const tierMatch=(v)=>{
+    if(state.tier==='all'||state.tier==='everything')return true;
+    if(state.tier==='unassessed')return v._tier==='unread'||v._tier==='unassessed';
+    if(state.tier==='grey')return v._tier==='grey';
+    return (_RANK[v._tier]??9)<=(_RANK[state.tier]??9); // this tier and anything better
+  };
+  const list=V.filter(v=>tierMatch(v)&&(state.cats.size===0||state.cats.has(v._cat)));
+  // Distance: for a radius search (Near me, or a geocoded postcode) stamp each venue's distance
+  // from the centre and sort nearest-first. Otherwise clear it and keep default rank order.
+  const center=state.near||state._center;
+  if(center){list.forEach(v=>{v._dist=v.lat?distMi(center.lat,center.lng,v.lat,v.lng):null;});}
+  else{list.forEach(v=>{v._dist=null;});}
+  sortList(list,center);
+  // Access gate is enforced by the SERVER: when signed out, /api/venues only returns a
+  // 2-venue preview (window.__gated=true), so there is no full dataset in the page to hide.
+  // We just render what we were given and add the sign-in prompt.
+  const gated=GATED();
+  // Tier chips filter on the assessment grade — meaningless (and empty) when logged out, since
+  // every venue comes back 'locked'. Hide them for anonymous visitors; the cuisine filter (public)
+  // stays.
+  const ft=document.getElementById('fTier');if(ft)ft.style.display=gated?'none':'';
+  // Sort control ranks on the locked assessment grade (best-first / most-trusted / dishes), so it's
+  // meaningless — and shouldn't be offered — when signed out (Luke 20-Sep). Hide the whole sort row
+  // for anonymous visitors, same rationale as the tier chips above; it returns on sign-in.
+  const so=document.getElementById('sort');if(so){const srow=so.closest('.sort-row');if(srow)srow.style.display=gated?'none':'';if(gated&&state.sort!=='rank'){state.sort='rank';so.value='rank';}}
+  // Overview landing: nothing chosen yet -> a "pick an area / search / near-me" prompt (plus the
+  // 2 accredited venues when signed in). No dataset is loaded until the visitor picks a scope.
+  const landing=!state.favView && state.area==='all' && !q && !state.near;
+  let html='';
+  if(state.favView){
+    // "My places" — the signed-in user's saved venues (Item 3). No gate, no coverage prompts.
+    html=list.length?list.map(card).join('')
+      :'<div class="notify"><h3>No saved places yet</h3><p>Tap the ♡ heart on any venue to save it to <b>My places</b> — it\'ll be here whenever you sign in, on any device.</p></div>';
+  }else if(landing){
+    html=list.map(card).join('')+overviewHtml();
+  }else{
+    html=list.length?list.map(card).join(''):'<div style="padding:20px;color:#888">No venues match here yet — try a nearby area, or a different search.</div>';
+  }
+  // Slim sign-in banner atop any logged-out result set (not on the landing, which already invites
+  // sign-in). Names + locations are shown freely; the banner sells the gated GlutenSafe rating.
+  if(gated&&!state.favView&&!landing)html=gateCardHtml(window.__total||list.length)+html;
+  // Coverage prompts (signed-in only). Two cases:
+  //  • current scope IS a covered area (chip or search) -> "we haven't assessed every venue
+  //    here yet" + the honest count + a "tell me as we add more" opt-in
+  //  • a search that looks like an area we DON'T cover (few/no matches) -> the gap capture
+  // The "we have not assessed every venue in this area yet" coverage banner was removed
+  // (Luke 9-Sep: "remove not scanned this area") — it undersold a covered area. We KEEP the
+  // genuine gap capture: a search that lands on a place we don't cover yet still offers a
+  // "notify me when we're here" opt-in (lead gen), but only for non-covered searches.
+  // Gate the coverage-gap panel on the AREA's actual venue count (V, pre-filter) — NOT the
+  // tier/cuisine-filtered `list`. Otherwise a fully-covered area shows a false "we don't cover
+  // here yet" the moment a tier chip (e.g. Coeliac provision) filters the visible list to zero
+  // (Luke 25-Sep, HA4 + Coeliac-provision). A filter-zero over a covered area falls through to
+  // the "No venues match — try a different search" empty state above instead.
+  if(!gated && !landing && !state.near && state.area==='all' && q.length>=2
+     && V.length<=GAP_LIMIT && !coveredAreaFor(q)){
+    // Only a POSTCODE is treated as a genuine location we may not cover yet (the area-gap
+    // capture). Any other free text is a venue/brand or place NAME — never render it as an
+    // "area we don't cover" (that produced the "We do not fully cover 'Wagamamas' yet" bug).
+    if(isPostcode(state.q))html+=notifyPanelHtml(state.q.trim());
+    else html+=searchGapHtml(state.q.trim());
+  }
+  document.getElementById('cards').innerHTML=html;
+  wireDynamic();
+  const c=t=>list.filter(v=>v._tier===t).length;
+  const parts=[];
+  if(c('gold'))parts.push(c('gold')+' accredited');
+  if(c('green'))parts.push(c('green')+' coeliac provision');
+  if(c('blue'))parts.push(c('blue')+' GF options');
+  if(c('amber'))parts.push(c('amber')+' caution');
+  if(c('grey'))parts.push(c('grey')+' no GF found');
+  if(c('unread'))parts.push(c('unread')+' menu not readable');
+  if(c('unassessed'))parts.push(c('unassessed')+' not yet assessed');
+  if(state.favView){
+    document.getElementById('count').innerHTML=list.length?('<b>♥ My places</b> — '+list.length+' saved'):'<b>♥ My places</b>';
+  }else if(landing){
+    document.getElementById('count').innerHTML='';
+  }else if(gated){
+    document.getElementById('count').innerHTML='<b>'+list.length+' venue'+(list.length===1?'':'s')+'</b> — sign in free to see gluten-free ratings';
+  }else{
+    // Downgrade hint (Luke 26-Sep): when a minimum-quality bar hides lower-tier venues that DO exist
+    // in this scope, tell the user how many and let them widen — e.g. on "Coeliac provision" show
+    // "10 GF options available if you change the criteria". Only for the positive-ladder bars.
+    let hint='';
+    if(LADDER.has(state.tier)){
+      const sel=_RANK[state.tier];
+      const base=V.filter(v=>state.cats.size===0||state.cats.has(v._cat));
+      const LBL={blue:'GF options',amber:'caution',grey:'no GF found'};
+      const bits=['blue','amber','grey'].filter(tt=>_RANK[tt]>sel)
+        .map(tt=>({tt,n:base.filter(v=>v._tier===tt).length})).filter(b=>b.n);
+      if(bits.length)hint=' · <span class="hint-widen">'+bits.map(b=>'<a data-widen="'+b.tt+'">'+b.n+' '+LBL[b.tt]+'</a>').join(', ')+' available if you change the criteria</span>';
+    }
+    document.getElementById('count').innerHTML='<b>'+list.length+' venues</b> — '+parts.join(', ')+hint;
+    document.querySelectorAll('#count a[data-widen]').forEach(a=>{a.style.cursor='pointer';a.onclick=()=>{
+      const tt=a.getAttribute('data-widen');
+      document.querySelectorAll('#fTier .chip').forEach(x=>x.classList.toggle('on',x.dataset.tier===tt));
+      state.tier=tt;render();
+    };});
+  }
+  cluster.clearLayers();
+  const pts=[];const ms=[];
+  list.forEach(v=>{
+    if(!v.lat)return;
+    const key=v.name+'|'+v.postcode;
+    const m=L.marker([v.lat,v.lng],{icon:pinIcon(v)});
+    m.bindPopup(v._locked
+      ? '<div class="pop"><h4>'+esc(v.name)+'</h4><div class="cx">'+esc([v.cuisine,v.area,v.postcode].filter(Boolean).join(' · '))+'</div>'+
+        '<div>'+hygBadge(v.hygiene)+'</div><div class="pop-lock">🔒 Sign in free to see the GlutenSafe rating</div></div>'
+      : '<div class="pop"><h4>'+esc(v.name)+'</h4><div class="cx">'+esc(v.cuisine||'')+'</div>'+
+        '<div>'+tierBadge(v)+accredBadge(v)+hygBadge(v.hygiene)+'</div>'+hygCaveat(v)+'</div>');
+    m.on('click',()=>selectCard(key));   // pin -> scroll to its list entry
+    byKey[key]=m;ms.push(m);pts.push([v.lat,v.lng]);
+  });
+  cluster.addLayers(ms);
+  lastPts=pts;
+  if(pts.length&&document.body.className!=='v-list')map.fitBounds(pts,{padding:[40,40],maxZoom:13});
+}
+// v4: size the split (list+map) so the map fills the viewport below the full-width bands.
+function layout(){
+  const w=document.querySelector('.wrap');if(!w)return;
+  const top=w.getBoundingClientRect().top;
+  w.style.height=Math.max(360,window.innerHeight-top)+'px';
+  if(typeof map!=='undefined'&&map){try{map.invalidateSize()}catch(e){}}
+}
+window.addEventListener('resize',layout);
+// Highlight the active area chip ('all' when nothing/near/search is active).
+function highlightArea(name){document.querySelectorAll('#fArea .chip').forEach(x=>x.classList.toggle('on',(x.dataset.area||'all')===(name||'all')));}
+function clearNear(){state.near=null;state._placePick=null;const nb=document.getElementById('nearBtn');if(nb){nb.classList.remove('on');nb.textContent='📍 Near me';}}
+// Pick an area chip (or a landing quick-jump): loads THAT area's slice from the server.
+function selectArea(name){
+  clearNear();state.favView=false;const qi=document.getElementById('q');if(qi)qi.value='';state.q='';
+  if(!name||name==='all'){state.area='all';highlightArea('all');showOverview();return;}
+  state.area=name;highlightArea(name);loadScope({area:name});
+}
+// The radius control (shown for a postcode search or Near me).
+function showRadius(){const r=document.getElementById('radius');if(r)r.style.display='';}
+function hideRadius(){const r=document.getElementById('radius');if(r)r.style.display='none';}
+function radiusParams(base){const p=Object.assign({},base);p.radius=state.radius==='area'?'area':state.radius;return p;}
+// Re-issue the current scope (postcode search or Near me) with the freshly chosen radius.
+function rerunScope(){
+  if(state._placePick){loadScope({near:state._placePick.lat+','+state._placePick.lng,radius:state.radius==='area'?'area':state.radius,place:state._placePick.name});return true;}
+  if(state.near){loadScope({near:state.near.lat+','+state.near.lng,radius:state.radius==='area'?'area':state.radius});return true;}
+  if(state.q&&isPostcode(state.q)){loadScope(radiusParams({q:state.q}));return true;}
+  // A place-resolved text search (e.g. "Westfield") re-issues with the new radius; the server
+  // re-geocodes (cached) and applies it, just like a postcode.
+  if(state.q&&state._placeLabel){loadScope(radiusParams({q:state.q}));return true;}
+  // A plain name search re-issues as a text query (server always includes unassessed for these).
+  if(state.q){loadScope({q:state.q});return true;}
+  return false;
+}
+// Search. A postcode -> radius search around it (control shown). An area name -> that whole area.
+// Anything else -> a server-side text search.
+function doSearch(term){
+  term=String(term||'').trim();clearNear();state.favView=false;
+  if(term.length<2){state.q='';state.area='all';hideRadius();showOverview();return;}
+  track('search',{q:term});
+  state.q=term;state.area='all';
+  if(isPostcode(term)){showRadius();loadScope(radiusParams({q:term}));return;}
+  hideRadius();
+  const am=areaMatch(term);
+  loadScope(am?{area:am}:{q:term});
+}
+// Tier chips -> client-side filter over the loaded slice. (Area selection was removed — search
+// is now the only way to scope, per Luke: "if I want to validate an area I'll search it.")
+function wireTier(){document.querySelectorAll('#fTier .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#fTier .chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on');state.tier=c.dataset.tier;
+  // "Not assessed" venues aren't in a browse/radius slice (we don't flood browse with them). If the
+  // chip is selected and none are loaded, re-issue the current scope with include_all so they show.
+  if((state.tier==='unassessed'||state.tier==='everything')&&!V.some(v=>v._tier==='unread'||v._tier==='unassessed')){
+    if(rerunScope())return; // re-fetch will render; else fall through to a plain client-side render
+  }
+  render();
+});}
+wireTier();
+// Radius control: presets + custom number, both re-run the active scope.
+document.querySelectorAll('#radius .rchip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#radius .rchip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on');state.radius=c.dataset.r;const ri=document.getElementById('rInput');if(ri)ri.value='';
+  rerunScope();
+});
+document.getElementById('rInput').addEventListener('input',e=>{
+  let v=parseInt(e.target.value,10);
+  if(v>15){v=15;e.target.value='15';}
+  if(v>=1&&v<=15){document.querySelectorAll('#radius .rchip').forEach(x=>x.classList.remove('on'));state.radius=String(v);clearTimeout(_rTimer);_rTimer=setTimeout(rerunScope,450);}
+});
+// Near-me: toggle. First tap asks for location and loads the nearby slice; tap again clears.
+document.getElementById('nearBtn').addEventListener('click',function(){
+  const btn=this;state.favView=false;
+  if(state.near){clearNear();hideRadius();showOverview();return;}
+  if(!navigator.geolocation){btn.textContent='📍 No location support';return;}
+  btn.textContent='📍 Locating…';
+  navigator.geolocation.getCurrentPosition(function(p){
+    const qi=document.getElementById('q');if(qi)qi.value='';state.q='';
+    state.near={lat:p.coords.latitude,lng:p.coords.longitude};state.area='all';
+    btn.classList.add('on');btn.textContent='📍 Near me ✓';showRadius();
+    map.setView([state.near.lat,state.near.lng],12);
+    loadScope({near:state.near.lat+','+state.near.lng,radius:state.radius==='area'?'area':state.radius});
+  },function(){btn.textContent='📍 Location blocked';setTimeout(()=>{btn.textContent='📍 Near me';},2500);},{enableHighAccuracy:true,timeout:10000});
+});
+// Debounced search so we don't fire (and quota) a request on every keystroke.
+document.getElementById('q').addEventListener('input',e=>{const val=e.target.value;clearTimeout(_qTimer);_qTimer=setTimeout(()=>doSearch(val),350);});
+// Cuisine multi-select: build a checkbox panel from the (now-hidden) <select>'s options, let the
+// user tick several, and filter on the union. state.cats is a Set of cuisine values; empty = Any.
+const _cuBtn=document.getElementById('cuisineBtn'),_cuPanel=document.getElementById('cuisinePanel');
+function syncCuisineUI(){
+  const n=state.cats.size;
+  _cuBtn.textContent=n===0?'🍽 Any cuisine':(n===1?'🍽 '+[...state.cats][0].replace(/\s*\(\d+\)$/,''):'🍽 '+n+' cuisines');
+  _cuPanel.querySelectorAll('input[type=checkbox]').forEach(cb=>{cb.checked=state.cats.has(cb.value);});
+}
+(function buildCuisinePanel(){
+  const opts=[...document.getElementById('cuisine').options].filter(o=>o.value&&o.value!=='all');
+  for(const o of opts){
+    const m=o.textContent.match(/^(.*?)\s*\((\d+)\)\s*$/);
+    const label=m?m[1]:o.textContent, cnt=m?m[2]:'';
+    const row=document.createElement('label');row.className='cuisine-ms-row';
+    row.innerHTML='<input type="checkbox" value="'+o.value.replace(/"/g,'&quot;')+'"><span>'+label+'</span>'+(cnt?'<span class="cnt">'+cnt+'</span>':'');
+    row.querySelector('input').addEventListener('change',e=>{
+      if(e.target.checked)state.cats.add(e.target.value);else state.cats.delete(e.target.value);
+      syncCuisineUI();render();
+    });
+    _cuPanel.appendChild(row);
+  }
+  const clr=document.createElement('button');clr.type='button';clr.className='cuisine-ms-clear';clr.textContent='Clear — any cuisine';
+  clr.addEventListener('click',()=>{state.cats.clear();syncCuisineUI();render();});
+  _cuPanel.appendChild(clr);
+})();
+_cuBtn.addEventListener('click',e=>{e.stopPropagation();const open=_cuPanel.hidden;_cuPanel.hidden=!open;_cuBtn.setAttribute('aria-expanded',String(open));});
+_cuPanel.addEventListener('click',e=>e.stopPropagation());
+document.addEventListener('click',()=>{if(!_cuPanel.hidden){_cuPanel.hidden=true;_cuBtn.setAttribute('aria-expanded','false');}});
+document.getElementById('sort').addEventListener('change',e=>{state.sort=e.target.value;render();});
+document.getElementById('cards').addEventListener('click',e=>{
+  const heart=e.target.closest('.heart');if(heart){e.stopPropagation();toggleFav(heart);return;}
+  const chal=e.target.closest('.challenge-link');if(chal){e.preventDefault();e.stopPropagation();openReport(chal.getAttribute('data-chal'),chal.getAttribute('data-cname'));return;}
+  const opt=e.target.closest('.placeopt');if(opt){pickPlace(parseInt(opt.dataset.i,10));return;}
+  const card=e.target.closest('.card');if(!card||e.target.tagName==='A'||e.target.tagName==='BUTTON')return;
+  const m=byKey[card.dataset.k];
+  // in list-only view, jump to the map so the pin reveal is actually visible
+  if(document.body.className==='v-list'&&m)setView(isDesktop?'split':'map');
+  if(m){cluster.zoomToShowLayer(m,()=>m.openPopup());}   // list entry -> reveal & open its pin
+});
+setView(isDesktop?'split':'list');
+whoamiSync();
+render();
+layout();
+// Pre-load the signed-in user's favourites so the ♥ hearts light up on first paint.
+if(window.__email)loadFavs().then(()=>{if(window.__favs.size)render();});
+} // end boot()
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Claim your listing — GlutenSafe UK</title>
+<style>
+  :root{
+    --green:#0a7d33; --green2:#2e9e4f; --ink:#1a1a1a; --muted:#5f6368; --line:#e6e6e6; --bg:#f6f7f8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:12px 18px;display:flex;align-items:center;gap:12px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.3px}
+  .logo .dot{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--green),var(--green2));display:inline-block;position:relative}
+  .logo .dot:after{content:"✓";position:absolute;inset:0;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .logo a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:9px}
+  main{max-width:640px;margin:28px auto;padding:0 16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px}
+  h1{font-size:22px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:18px;line-height:1.5}
+  label{display:block;font-weight:600;font-size:13.5px;margin:14px 0 5px}
+  input[type=text],input[type=email],input[type=url],textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit}
+  textarea{min-height:90px;resize:vertical}
+  .chk{display:flex;gap:9px;align-items:flex-start;margin:8px 0;font-size:14px;font-weight:400}
+  .chk input{margin-top:3px}
+  button{margin-top:20px;background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;border:0;border-radius:9px;padding:11px 22px;font-size:15px;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.6;cursor:default}
+  .note{font-size:12.5px;color:var(--muted);margin-top:14px;line-height:1.5}
+  #done{display:none;background:#eef8f0;border:1px solid #bfe3c8;border-radius:10px;padding:16px;font-size:14.5px;line-height:1.5}
+  #err{display:none;color:#c62828;font-size:13.5px;margin-top:10px}
+  .hp{position:absolute;left:-9999px;opacity:0}
+</style>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header>
+  <div class="logo"><a href="/"><span class="dot"></span>GlutenSafe<span style="color:var(--green)">UK</span></a></div>
+</header>
+<main>
+  <div class="card">
+    <h1>Claim your listing</h1>
+    <div class="sub">Run a venue? Tell us in your own words what you do for gluten-free and coeliac customers. What you state here counts as your venue's own claim — we verify the submission with you before anything changes on the map, and independent accreditation (Coeliac UK) is always labelled separately.</div>
+    <form id="f">
+      <label>Venue name *</label>
+      <input type="text" name="venue" required maxlength="120"/>
+      <label>Venue postcode *</label>
+      <input type="text" name="postcode" required maxlength="12" placeholder="e.g. HA4 8LH"/>
+      <label>Your name</label>
+      <input type="text" name="name" maxlength="80"/>
+      <label>Your role at the venue</label>
+      <input type="text" name="role" maxlength="40" placeholder="Owner / Manager / Chef"/>
+      <label>Your email * <span style="font-weight:400;color:var(--muted)">(ideally on your venue's own domain — it speeds up verification)</span></label>
+      <input type="email" name="email" required maxlength="120"/>
+      <label>Cross-contamination safeguards you have in place</label>
+      <div class="chk"><input type="checkbox" name="safeguards" value="dedicated fryer"><span>Dedicated gluten-free fryer</span></div>
+      <div class="chk"><input type="checkbox" name="safeguards" value="separate prep area"><span>Separate preparation area / utensils</span></div>
+      <div class="chk"><input type="checkbox" name="safeguards" value="staff coeliac-trained"><span>Staff trained on coeliac / allergen handling</span></div>
+      <div class="chk"><input type="checkbox" name="safeguards" value="coeliac uk accredited"><span>Coeliac UK accredited (we cross-check the register)</span></div>
+      <label>Link to your gluten-free / allergen menu</label>
+      <input type="url" name="menu_link" maxlength="300" placeholder="https://…"/>
+      <label>Anything else we should know</label>
+      <textarea name="notes" maxlength="1500" placeholder="e.g. which dishes can be made GF, how you handle coeliac orders…"></textarea>
+      <input class="hp" type="text" name="website_url" tabindex="-1" autocomplete="off"/>
+      <button id="go" type="submit">Submit claim</button>
+      <div id="err"></div>
+    </form>
+    <div id="done"><b>Thanks — claim received.</b> We'll verify it with you by email (usually within a few days) before your listing updates. Nothing goes live unverified.</div>
+    <div class="note">We never charge venues to be listed or graded. Grades reflect stated evidence, not payment. Submissions are checked against the venue's website, menu and the Coeliac UK register before any change.</div>
+  </div>
+</main>
+<script>
+document.getElementById('f').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var f=e.target, go=document.getElementById('go'), err=document.getElementById('err');
+  go.disabled=true; err.style.display='none';
+  var d={safeguards:[]};
+  new FormData(f).forEach(function(v,k){ if(k==='safeguards')d.safeguards.push(v); else d[k]=v; });
+  try{
+    var r=await fetch('/api/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+    if(!r.ok) throw new Error((await r.json()).error||('HTTP '+r.status));
+    f.style.display='none'; document.getElementById('done').style.display='block';
+  }catch(ex){ err.textContent='Could not submit: '+ex.message+' — please try again.'; err.style.display='block'; go.disabled=false; }
+});
+</script>
+</body>
+</html>

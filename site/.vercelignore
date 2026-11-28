@@ -1,0 +1,7 @@
+# The legacy pre-Turso baked endpoint (/api/venues) and its embedded dataset are no longer used:
+# the live frontend + v1 API both run on /api/v1/venues (Turso). The baked blob is 150MB+, which
+# blows Vercel's 100MB per-file upload limit, so it must be excluded. Rollback is via
+# `vercel promote <good-deployment>`, not this file.
+api/_venues.mjs
+api/_venues.mjs.bak-*
+api/venues.mjs

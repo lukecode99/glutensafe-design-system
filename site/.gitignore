@@ -1,0 +1,7 @@
+# Generated data blobs — NOT source. Rebuilt from gf.db / served live from Turso.
+# (GitHub also rejects files >100MB, which _venues.mjs exceeds.)
+api/_venues.mjs
+_legacy-inline-index.html
+*.db
+*.db-wal
+*.db-shm

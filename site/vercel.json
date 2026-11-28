@@ -1,0 +1,14 @@
+{
+  "rewrites": [
+    { "source": "/api/v1/:path*", "destination": "/api/v1/router" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noarchive, noai, noimageai" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ]
+}
