@@ -527,6 +527,12 @@
 var __vid;try{__vid=localStorage.getItem('gs_vid');if(!__vid){__vid=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());localStorage.setItem('gs_vid',__vid);}}catch(e){__vid=null;}
 function track(type,extra){try{var body=JSON.stringify(Object.assign({type:type,visitor:__vid,path:location.pathname},extra||{}));if(navigator.sendBeacon){navigator.sendBeacon('/api/v1/track',new Blob([body],{type:'application/json'}));}else{fetch('/api/v1/track',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true}).catch(function(){});}}catch(e){}}
 track('pageview');
+// Venue-open event (Luke 29-Nov): the site has no detail route, so the nearest equivalent to the
+// app "opened this venue" is a real engagement click on a specific card — an action link
+// (Menu/Website/Call/Book), the heart, or the name. Deduped per venue key per pageload so passive
+// renders never inflate the count. Lets us rank the dish gaps by real demand.
+var __vv=new Set();
+document.addEventListener('click',function(ev){try{var card=ev.target&&ev.target.closest&&ev.target.closest('.vcard[data-key]');if(!card)return;if(!(ev.target.closest('a.action,.heart,.vcard__name,.vcard__photo')))return;var k=card.getAttribute('data-key');if(!k||__vv.has(k))return;__vv.add(k);track('venue_view',{path:'/venue/'+k});}catch(e){}},true);
 let V = [];
 // First load fetches the OVERVIEW (area index + counts + the 2 accredited venues) — never the
 // whole dataset. Signed-out visitors get a 2-venue preview. Actual venues load one scope at a
@@ -747,14 +753,24 @@ function _evThin(q){return q.replace(_EV_TRIGGER,"").replace(/[^a-z]/gi,"").leng
 function evidenceBlock(v){
   const raw=(v.evidence||"").trim();
   const natnote=(v.provenanceSource==="national-site")?"<div class='natnote'>ℹ️ Assessed from the chain's <b>national</b> menu — local branches may vary.</div>":"";
-  if(!raw)return natnote;
+  // Guard 1: a gold/green/amber branch can ALSO carry a chain-fanned dish list — append the brand
+  // caveat on every path so a fanned list never reads as branch-verified truth (chainNote=="" if none).
+  const cn=chainNote(v);
+  if(!raw)return natnote+cn;
   const quoteTier=(v._tier==='gold'||v._tier==='green'||v._tier==='amber');
   if(quoteTier){
     const q=_evQuote(raw);
-    if(q&&!_evThin(q))return "<span class='ev'>“"+esc(q)+"”</span>"+natnote;
+    if(q&&!_evThin(q))return "<span class='ev'>“"+esc(q)+"”</span>"+natnote+cn;
   }
-  if(_EV_SOURCE.test(raw))return "<span class='evsrc'>"+esc(raw)+"</span>"+natnote;
-  return natnote; // narration / thin trigger-word — the tier badge already carries the finding
+  if(_EV_SOURCE.test(raw))return "<span class='evsrc'>"+esc(raw)+"</span>"+natnote+cn;
+  return natnote+cn; // narration / thin trigger-word — the tier badge already carries the finding
+}
+// Chain-fan provenance (Guard 1, Luke 29-Nov): a bare branch whose GF list was fanned from the
+// chain's shared national menu must say so — the dishes are "GF on the {Brand} menu", NOT a
+// branch-verified finding. Never let a fanned list read as branch truth.
+function chainNote(v){
+  if(!v.chainMenuBrand) return "";
+  return "<div class='natnote'>ℹ️ GF on the <b>"+esc(v.chainMenuBrand)+"</b> menu — this branch inherits the chain's gluten-free range; check locally.</div>";
 }
 // Blue = "GF options listed": no venue statement to quote, so show a plain, source-aware fact
 // line rather than a scraped fragment under a "their own words" heading.
@@ -762,7 +778,7 @@ function blueEv(v){
   const natnote=(v.provenanceSource==="national-site")?"<div class='natnote'>ℹ️ Assessed from the chain's <b>national</b> menu — local branches may vary.</div>":"";
   const deliveroo=/deliveroo/i.test(v.provenanceSource||'')||/deliveroo/i.test(v.evidence||'');
   const line=deliveroo?"<span class='evsrc'>Gluten-free items marked on the venue’s Deliveroo menu.</span>":"";
-  return line+natnote;
+  return line+chainNote(v)+natnote;
 }
 function signalsHtml(v){
   const ev=evidenceBlock(v);
