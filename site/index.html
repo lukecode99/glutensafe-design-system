@@ -751,19 +751,12 @@ function _evQuote(raw){
 }
 function _evThin(q){return q.replace(_EV_TRIGGER,"").replace(/[^a-z]/gi,"").length<3;}
 function evidenceBlock(v){
-  const raw=(v.evidence||"").trim();
+  // Luke 5-Dec: dropped the free-text "why we rated it this way" line (the scraped quote / source
+  // echo). Across tiers that prose was too often junk — a truncated FAQ, a beer list, a restated
+  // badge — so it's removed entirely. The tier badge already carries the finding; only genuine
+  // accuracy caveats (national-menu / chain-fan) survive here, as they affect safety not rationale.
   const natnote=(v.provenanceSource==="national-site")?"<div class='natnote'>ℹ️ Assessed from the chain's <b>national</b> menu — local branches may vary.</div>":"";
-  // Guard 1: a gold/green/amber branch can ALSO carry a chain-fanned dish list — append the brand
-  // caveat on every path so a fanned list never reads as branch-verified truth (chainNote=="" if none).
-  const cn=chainNote(v);
-  if(!raw)return natnote+cn;
-  const quoteTier=(v._tier==='gold'||v._tier==='green'||v._tier==='amber');
-  if(quoteTier){
-    const q=_evQuote(raw);
-    if(q&&!_evThin(q))return "<span class='ev'>“"+esc(q)+"”</span>"+natnote+cn;
-  }
-  if(_EV_SOURCE.test(raw))return "<span class='evsrc'>"+esc(raw)+"</span>"+natnote+cn;
-  return natnote+cn; // narration / thin trigger-word — the tier badge already carries the finding
+  return natnote+chainNote(v);
 }
 // Chain-fan provenance (Guard 1, Luke 29-Nov): a bare branch whose GF list was fanned from the
 // chain's shared national menu must say so — the dishes are "GF on the {Brand} menu", NOT a
